@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>La Règle du Griot : Maître des Fractions</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(180deg, #fef3c7 0%, #fde68a 52%, #fed7aa 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            color: #451a03;
+        }
+        .title-font {
+            font-family: 'Fredoka', sans-serif;
+        }
+        /* Frise Kente décorative */
+        .kente-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 10px;
+            z-index: 40;
+            background: repeating-linear-gradient(
+                90deg,
+                #f59e0b 0px, #f59e0b 20px,
+                #10b981 20px, #10b981 40px,
+                #ef4444 40px, #ef4444 60px,
+                #1e1b4b 60px, #1e1b4b 80px
+            );
+        }
+        #bg-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+        /* Boutons tactiles 3D */
+        .btn-3d {
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+            touch-action: manipulation;
+        }
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(4px);
+        }
+        .btn-green {
+            background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+            border: 4px solid #ffffff;
+            box-shadow: 0 7px 0 #065f46, 0 12px 24px rgba(6, 95, 70, 0.28);
+            color: #ffffff;
+        }
+        .btn-green:active {
+            box-shadow: 0 2px 0 #065f46;
+        }
+        .btn-amber {
+            background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+            border: 3px solid #ffffff;
+            box-shadow: 0 6px 0 #92400e, 0 10px 20px rgba(146, 64, 14, 0.25);
+            color: #ffffff;
+        }
+        .btn-amber:active {
+            box-shadow: 0 2px 0 #92400e;
+        }
+        /* Jeton draggable */
+        .draggable-token {
+            cursor: grab;
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+            touch-action: none;
+        }
+        .draggable-token:active {
+            cursor: grabbing;
+        }
+        .draggable-token.dragging {
+            position: fixed;
+            z-index: 100;
+            pointer-events: none;
+            transform: scale(1.14) rotate(-3deg);
+            box-shadow: 0 18px 32px rgba(0, 0, 0, 0.28);
+        }
+        /* Zones de dépôt (Drop Zones) */
+        .drop-zone-active {
+            transform: scale(1.12);
+            border-color: #10b981 !important;
+            background-color: #d1fae5 !important;
+            box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.35);
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.82); opacity: 0; }
+            75% { transform: scale(1.04); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.3s ease-out forwards;
+        }
+        @keyframes gentleShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            50% { transform: translateX(8px); }
+            75% { transform: translateX(-5px); }
+        }
+        .animate-shake {
+            animation: gentleShake 0.35s ease-in-out;
+        }
+        @keyframes floatBounce {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-7px); }
+        }
+        .animate-float-frac {
+            animation: floatBounce 1.8s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="px-3 py-5 sm:px-6">
+
+    <!-- Bordure Kente en haut -->
+    <div class="kente-bar"></div>
+
+    <!-- Décor savane doux + confettis -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- ============================================================== -->
+    <!-- ÉCRAN 1 : ACCUEIL                                              -->
+    <!-- ============================================================== -->
+    <main id="start-screen" class="relative z-10 flex flex-col items-center justify-center text-center max-w-md w-full animate-pop">
+        <div class="w-32 h-32 sm:w-40 sm:h-40 mb-3 drop-shadow-lg">
+            <svg viewBox="0 0 180 180" class="w-full h-full">
+                <circle cx="90" cy="90" r="82" fill="#fffbeb" stroke="#f59e0b" stroke-width="5"/>
+                <path d="M56 54 Q90 22 124 54 Z" fill="#f59e0b" stroke="#78350f" stroke-width="3"/>
+                <rect x="56" y="49" width="68" height="9" rx="3" fill="#10b981"/>
+                <circle cx="90" cy="82" r="28" fill="#7c2d12"/>
+                <circle cx="80" cy="77" r="3.5" fill="#ffffff"/>
+                <circle cx="100" cy="77" r="3.5" fill="#ffffff"/>
+                <path d="M77 90 Q90 103 103 90" stroke="#fde68a" stroke-width="4" stroke-linecap="round" fill="none"/>
+                <path d="M48 152 Q52 112 90 112 Q128 112 132 152 Z" fill="#0284c7" stroke="#facc15" stroke-width="3"/>
+                <rect x="28" y="126" width="124" height="22" rx="6" fill="#fbbf24" stroke="#78350f" stroke-width="3"/>
+                <line x1="59" y1="126" x2="59" y2="138" stroke="#78350f" stroke-width="3"/>
+                <line x1="90" y1="126" x2="90" y2="142" stroke="#78350f" stroke-width="3"/>
+                <line x1="121" y1="126" x2="121" y2="138" stroke="#78350f" stroke-width="3"/>
+            </svg>
+        </div>
+
+        <h1 class="title-font text-3xl sm:text-5xl font-bold text-amber-950 mb-2 leading-tight">
+            La Règle du Griot
+        </h1>
+        <p class="text-amber-900 font-bold text-base sm:text-lg mb-7 max-w-xs">
+            Suis Aya et Koffi à travers les communes d'Abidjan, d'Adjamé jusqu'au Plateau, et maîtrise les fractions avec la Règle Magique !
+        </p>
+
+        <button id="start-btn" class="btn-3d btn-green title-font text-3xl sm:text-4xl font-bold px-14 py-5 rounded-full tracking-wider cursor-pointer">
+            JOUER
+        </button>
+    </main>
+
+    <!-- ============================================================== -->
+    <!-- ÉCRAN 1 BIS : DIAPORAMA D'INTRODUCTION (DÉFILEMENT MANUEL)     -->
+    <!-- ============================================================== -->
+    <section id="intro-cinematic-screen" class="hidden relative z-10 w-full max-w-2xl flex flex-col items-center justify-center text-center animate-pop">
+        <div class="w-full bg-white/95 border-4 border-amber-400 rounded-3xl shadow-2xl overflow-hidden">
+            <div class="bg-amber-100 border-b-2 border-amber-300 px-4 py-2 flex items-center justify-between">
+                <span id="scene-counter" class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-amber-900">
+                    Slide 1 / 3
+                </span>
+                <button id="skip-intro-btn" class="btn-3d bg-white border-2 border-amber-400 text-amber-950 font-extrabold text-xs sm:text-sm px-3.5 py-1 rounded-full cursor-pointer">
+                    Passer l'intro ⏭️
+                </button>
+            </div>
+
+            <div class="relative w-full h-56 sm:h-64 bg-gradient-to-b from-sky-200 via-amber-100 to-amber-200">
+                <canvas id="intro-canvas" class="w-full h-full block"></canvas>
+            </div>
+
+            <div class="p-4 sm:p-6 bg-amber-50 border-t-4 border-amber-300 flex flex-col items-center">
+                <div class="flex items-center gap-2 mb-1.5">
+                    <span id="speaker-badge" class="bg-emerald-600 text-white text-xs font-extrabold uppercase px-3 py-0.5 rounded-full">
+                        Le Vieux Griot 🪘
+                    </span>
+                </div>
+                <p id="cinematic-dialogue" class="title-font text-lg sm:text-2xl font-bold text-amber-950 min-h-[3.8rem] flex items-center justify-center px-2">
+                    « Bienvenue à Abidjan ! Entre la lagune Ébrié et les tours du Plateau, Aya et Koffi préparent le grand festival de la ville ! »
+                </p>
+
+                <div id="slide-dots" class="flex items-center gap-2.5 my-3">
+                    <button type="button" data-slide="0" class="slide-dot w-3.5 h-3.5 rounded-full bg-amber-600 cursor-pointer transition-all"></button>
+                    <button type="button" data-slide="1" class="slide-dot w-3.5 h-3.5 rounded-full bg-amber-300 cursor-pointer transition-all"></button>
+                    <button type="button" data-slide="2" class="slide-dot w-3.5 h-3.5 rounded-full bg-amber-300 cursor-pointer transition-all"></button>
+                </div>
+
+                <div class="flex items-center justify-center gap-3 sm:gap-4 w-full">
+                    <button id="prev-scene-btn" class="hidden btn-3d btn-amber title-font text-base sm:text-lg font-bold px-5 py-2.5 rounded-2xl cursor-pointer">
+                        ⬅️ Précédent
+                    </button>
+                    <button id="next-scene-btn" class="btn-3d btn-green title-font text-lg sm:text-xl font-bold px-8 py-2.5 rounded-2xl cursor-pointer">
+                        Suivant ➡️
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================== -->
+    <!-- ÉCRAN 1 TER : SCÈNE NARRATIVE ILLUSTRÉE ENTRE CHAQUE MISSION   -->
+    <!-- ============================================================== -->
+    <section id="story-interlude-screen" class="hidden relative z-10 w-full max-w-2xl flex flex-col items-center justify-center text-center animate-pop">
+        <div class="w-full bg-white/95 border-4 border-amber-400 rounded-3xl shadow-2xl overflow-hidden">
+            <!-- En-tête du chapitre -->
+            <div class="bg-amber-100 border-b-2 border-amber-300 px-4 py-2.5 flex items-center justify-between">
+                <span id="interlude-chapter-badge" class="bg-amber-600 text-white text-xs sm:text-sm font-extrabold uppercase tracking-wider px-3.5 py-1 rounded-full">
+                    Chapitre 2 • Le Grand Marché
+                </span>
+                <span id="interlude-location-tag" class="text-xs sm:text-sm font-extrabold text-amber-900">
+                    📍 Treichville / Rood-Wooko
+                </span>
+            </div>
+
+            <!-- Scène illustrée et animée en direct avec les personnages dans leur décor -->
+            <div class="relative w-full h-56 sm:h-64 bg-sky-100">
+                <canvas id="interlude-canvas" class="w-full h-full block"></canvas>
+            </div>
+
+            <!-- Boîte de dialogue théâtrale -->
+            <div class="p-4 sm:p-6 bg-amber-50 border-t-4 border-amber-300 flex flex-col items-center">
+                <h3 id="interlude-title" class="title-font text-2xl sm:text-3xl font-bold text-amber-950 mb-3">
+                    Les Étoffes du Grand Marché
+                </h3>
+
+                <!-- Répliques des personnages -->
+                <div id="interlude-dialogues-box" class="w-full space-y-2.5 mb-5 text-left">
+                    <!-- Répliques générées dynamiquement en JS -->
+                </div>
+
+                <button id="continue-mission-btn" class="btn-3d btn-green title-font text-xl sm:text-2xl font-bold px-9 py-3.5 rounded-2xl cursor-pointer">
+                    Relever le défi ➡️
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================== -->
+    <!-- ÉCRAN 2 : MISSION EN 2 ÉTAPES (RÈGLE + COMPARAISON)            -->
+    <!-- ============================================================== -->
+    <section id="game-screen" class="hidden relative z-10 w-full max-w-3xl flex flex-col items-center justify-between min-h-[86vh] py-1">
+
+        <!-- Barre supérieure : Score Cauris + Progression des 8 Missions + Son -->
+        <header class="w-full flex items-center justify-between gap-2 px-1">
+            <div class="bg-white/95 border-2 border-amber-400 px-3.5 py-1.5 rounded-full shadow-sm flex items-center gap-1.5">
+                <span class="text-lg">🐚</span>
+                <span id="live-score" class="title-font font-bold text-amber-950 text-lg">0</span>
+            </div>
+
+            <div id="missions-bar" class="flex items-center gap-1 sm:gap-1.5 bg-white/95 px-2.5 sm:px-4 py-1.5 rounded-full border-2 border-amber-300 shadow-sm">
+                <span class="mission-dot text-base sm:text-xl opacity-25 transition-all duration-300">⭐</span>
+                <span class="mission-dot text-base sm:text-xl opacity-25 transition-all duration-300">⭐</span>
+                <span class="mission-dot text-base sm:text-xl opacity-25 transition-all duration-300">⭐</span>
+                <span class="mission-dot text-base sm:text-xl opacity-25 transition-all duration-300">⭐</span>
+                <span class="mission-dot text-base sm:text-xl opacity-25 transition-all duration-300">⭐</span>
+                <span class="mission-dot text-base sm:text-xl opacity-25 transition-all duration-300">⭐</span>
+                <span class="mission-dot text-base sm:text-xl opacity-25 transition-all duration-300">⭐</span>
+                <span class="mission-dot text-base sm:text-xl opacity-25 transition-all duration-300">⭐</span>
+            </div>
+
+            <button id="mute-btn" aria-label="Activer ou couper le son" class="w-11 h-11 bg-white/95 border-2 border-amber-400 rounded-full shadow flex items-center justify-center text-xl cursor-pointer">
+                🔊
+            </button>
+        </header>
+
+        <!-- Carte centrale de Mission -->
+        <div class="w-full bg-white/95 border-4 border-amber-400 rounded-3xl shadow-xl p-4 sm:p-6 my-auto flex flex-col items-center text-center relative">
+
+            <!-- Bandeau de contexte narratif de la mission en cours -->
+            <div id="mission-context-bar" class="w-full bg-amber-50 border-2 border-amber-200 rounded-2xl px-3.5 py-2 mb-3 flex items-center gap-3 text-left">
+                <span id="mission-context-avatar" class="text-2xl sm:text-3xl shrink-0">🪘</span>
+                <div class="text-xs sm:text-sm leading-snug">
+                    <span id="mission-context-speaker" class="font-extrabold text-amber-800 uppercase block">Atelier du Tisserand :</span>
+                    <span id="mission-context-quote" class="font-bold text-amber-950">« Mesure l'étoffe Kente sur la règle pour Aya et Koffi ! »</span>
+                </div>
+            </div>
+
+            <!-- Badge d'étape de la mission -->
+            <div id="mission-step-badge" class="bg-amber-100 border-2 border-amber-400 text-amber-950 font-extrabold text-xs sm:text-sm uppercase tracking-wider px-4 py-1 rounded-full mb-2">
+                Mission 1 • Défi 1/2 : Place la fraction sur la règle
+            </div>
+
+            <!-- Consigne claire -->
+            <p id="mission-instruction" class="title-font text-xl sm:text-2xl font-bold text-amber-950 mb-4">
+                Glisse et dépose la fraction sur la bonne graduation de la règle !
+            </p>
+
+            <!-- ========================================================== -->
+            <!-- DÉFI 1 : DRAG & DROP DE LA FRACTION SUR LA RÈGLE GRADUÉE   -->
+            <!-- ========================================================== -->
+            <div id="challenge1-area" class="w-full flex flex-col items-center">
+
+                <div class="min-h-[112px] flex items-center justify-center mb-6">
+                    <div id="fraction-source-slot" class="w-24 h-28 rounded-2xl border-3 border-dashed border-amber-300 bg-amber-50/70 flex items-center justify-center">
+                        <!-- Le jeton Fraction draggable est injecté ici -->
+                    </div>
+                </div>
+
+                <!-- RÈGLE GRADUÉE EN BAS -->
+                <div class="w-full bg-amber-50 border-3 border-amber-300 rounded-2xl p-3 sm:p-5">
+                    <div class="flex items-center justify-between text-xs font-extrabold text-amber-800 uppercase mb-2 px-1">
+                        <span id="ruler-item-title">Règle graduée (<span id="ruler-parts-label">4 parts égales</span>)</span>
+                        <span>0 ➔ <span id="ruler-max-label">1</span></span>
+                    </div>
+
+                    <div class="relative w-full pt-10 pb-8 px-3 sm:px-5">
+                        <div id="ruler-segments-bar" class="w-full h-11 sm:h-12 bg-white border-4 border-amber-900 rounded-xl overflow-hidden flex shadow-inner">
+                        </div>
+                        <div id="ruler-drop-markers" class="relative w-full h-0">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================================== -->
+            <!-- DÉFI 2 : DRAG & DROP DE < , = , > POUR COMPARER            -->
+            <!-- ========================================================== -->
+            <div id="challenge2-area" class="hidden w-full flex flex-col items-center animate-pop">
+
+                <div class="w-full max-w-xl bg-amber-50 border-3 border-amber-300 rounded-2xl p-4 sm:p-6 mb-5 flex items-center justify-around gap-2 sm:gap-4">
+                    <div class="flex flex-col items-center">
+                        <div id="compare-left-display" class="bg-white border-3 border-amber-500 rounded-2xl px-5 py-3 shadow-sm mb-2"></div>
+                        <div id="compare-left-bar" class="w-24 sm:w-32 h-4 bg-white border-2 border-amber-800 rounded-full overflow-hidden flex"></div>
+                    </div>
+
+                    <div id="operator-drop-zone" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-4 border-dashed border-sky-500 bg-sky-50 flex items-center justify-center title-font text-4xl sm:text-5xl font-bold text-sky-400 transition-all">
+                        ?
+                    </div>
+
+                    <div class="flex flex-col items-center">
+                        <div id="compare-right-display" class="bg-white border-3 border-amber-500 rounded-2xl px-5 py-3 shadow-sm mb-2"></div>
+                        <div id="compare-right-bar" class="w-24 sm:w-32 h-4 bg-white border-2 border-amber-800 rounded-full overflow-hidden flex"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3 sm:gap-5 w-full max-w-md">
+                    <div class="flex flex-col items-center">
+                        <div data-op="<" class="operator-token draggable-token w-20 h-20 sm:w-24 sm:h-24 bg-white border-4 border-purple-500 rounded-2xl shadow-md flex flex-col items-center justify-center">
+                            <span class="title-font text-4xl sm:text-5xl font-bold text-purple-700 leading-none">&lt;</span>
+                            <span class="text-[11px] font-extrabold text-purple-900 uppercase mt-1">Inférieur</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col items-center">
+                        <div data-op="=" class="operator-token draggable-token w-20 h-20 sm:w-24 sm:h-24 bg-white border-4 border-emerald-500 rounded-2xl shadow-md flex flex-col items-center justify-center">
+                            <span class="title-font text-4xl sm:text-5xl font-bold text-emerald-700 leading-none">=</span>
+                            <span class="text-[11px] font-extrabold text-emerald-900 uppercase mt-1">Égal</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col items-center">
+                        <div data-op=">" class="operator-token draggable-token w-20 h-20 sm:w-24 sm:h-24 bg-white border-4 border-orange-500 rounded-2xl shadow-md flex flex-col items-center justify-center">
+                            <span class="title-font text-4xl sm:text-5xl font-bold text-orange-600 leading-none">&gt;</span>
+                            <span class="text-[11px] font-extrabold text-orange-900 uppercase mt-1">Supérieur</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Message de retour pédagogique -->
+            <div id="feedback-banner" class="hidden mt-4 px-5 py-2.5 rounded-2xl font-extrabold text-base sm:text-lg"></div>
+
+            <!-- Bouton d'action pour passer à l'étape / mission suivante -->
+            <div id="next-action-wrap" class="hidden mt-4">
+                <button id="next-action-btn" class="btn-3d btn-green title-font text-xl sm:text-2xl font-bold px-8 py-3 rounded-2xl cursor-pointer animate-pop">
+                    Continuer ➡️
+                </button>
+            </div>
+        </div>
+
+        <div class="h-2"></div>
+    </section>
+
+    <!-- ============================================================== -->
+    <!-- ÉCRAN 3 : ÉCRAN DE VICTOIRE FESTIF                             -->
+    <!-- ============================================================== -->
+    <section id="victory-screen" class="hidden relative z-10 flex flex-col items-center justify-center text-center max-w-md w-full animate-pop">
+        <div class="bg-white/95 border-4 border-amber-400 rounded-3xl shadow-2xl p-6 sm:p-8 w-full flex flex-col items-center">
+            <div class="text-5xl mb-2">🪘🎉🏆</div>
+            <div class="flex gap-1 text-2xl sm:text-3xl mb-2 flex-wrap justify-center">
+                <span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span>
+            </div>
+
+            <h2 class="title-font text-3xl sm:text-4xl font-bold text-amber-950 mb-1">
+                Bravo Maître des Fractions !
+            </h2>
+            <p class="text-emerald-700 font-extrabold text-base mb-5">
+                Toute la ville célèbre ta victoire sous les projecteurs du Plateau : tu as accompli les 8 chapitres !
+            </p>
+
+            <div class="w-full bg-amber-50 border-3 border-amber-300 rounded-2xl p-4 mb-6 space-y-2">
+                <div class="flex items-center justify-between text-lg font-extrabold text-amber-950">
+                    <span>Score total :</span>
+                    <span id="final-score-text" class="title-font text-2xl sm:text-3xl text-amber-600">800 pts 🐚</span>
+                </div>
+                <div class="flex items-center justify-between text-sm sm:text-base font-bold text-amber-900 border-t border-amber-200 pt-2">
+                    <span>Chapitres réussis :</span>
+                    <span class="text-emerald-700 font-extrabold">8 / 8</span>
+                </div>
+            </div>
+
+            <button id="restart-btn" class="btn-3d btn-green title-font text-2xl sm:text-3xl font-bold px-11 py-4 rounded-full tracking-wider cursor-pointer">
+                REJOUER 🪘
+            </button>
+        </div>
+    </section>
+
+    <script>
+        /**
+         * LA RÈGLE DU GRIOT : MAÎTRE DES FRACTIONS
+         * Aventure narrative en 8 chapitres illustrés + Drag & Drop en deux défis
+         */
+
+        // =========================================================================
+        // 1. MOTEUR AUDIO PROCÉDURAL (BALAFON & EFFETS SONORES)
+        // =========================================================================
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        this.ctx = new AudioContext();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playBalafon(freq, delay = 0, duration = 0.28) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime + delay;
+                const osc = this.ctx.createOscillator();
+                const overtone = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+                overtone.type = 'triangle';
+                overtone.frequency.setValueAtTime(freq * 2, now);
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.16, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                osc.connect(gain);
+                overtone.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                overtone.start(now);
+                osc.stop(now + duration);
+                overtone.stop(now + duration);
+            }
+
+            playStepSuccess() {
+                this.playBalafon(523.25, 0, 0.22);
+                this.playBalafon(659.25, 0.09, 0.28);
+            }
+
+            playMissionComplete() {
+                [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                    this.playBalafon(freq, i * 0.08, 0.32);
+                });
+            }
+
+            playError() {
+                this.playBalafon(261.63, 0, 0.18);
+                this.playBalafon(220.00, 0.11, 0.22);
+            }
+        }
+
+        const audio = new SoundEngine();
+
+        // =========================================================================
+        // 2. ARRIÈRE-PLAN & CONFETTIS FESTIFS (#bg-canvas)
+        // =========================================================================
+        const bgCanvas = document.getElementById('bg-canvas');
+        const bgCtx = bgCanvas.getContext('2d');
+        let confettiParticles = [];
+        let celebrationTimer = null;
+
+        function resizeBgCanvas() {
+            bgCanvas.width = window.innerWidth;
+            bgCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeBgCanvas);
+        resizeBgCanvas();
+
+        function spawnConfetti(originX, originY, count = 40) {
+            const colors = ['#f59e0b', '#10b981', '#ef4444', '#3b82f6', '#ec4899', '#facc15'];
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 3 + Math.random() * 7;
+                confettiParticles.push({
+                    x: originX,
+                    y: originY,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 2.5,
+                    color: colors[i % colors.length],
+                    size: 6 + Math.random() * 6,
+                    life: 1
+                });
+            }
+        }
+
+        function animateBgCanvas() {
+            bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+            for (let i = confettiParticles.length - 1; i >= 0; i--) {
+                const p = confettiParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.22;
+                p.life -= 0.016;
+                bgCtx.save();
+                bgCtx.globalAlpha = Math.max(0, p.life);
+                bgCtx.fillStyle = p.color;
+                bgCtx.fillRect(p.x, p.y, p.size, p.size);
+                bgCtx.restore();
+                if (p.life <= 0) confettiParticles.splice(i, 1);
+            }
+            requestAnimationFrame(animateBgCanvas);
+        }
+        animateBgCanvas();
+
+        // =========================================================================
+        // 2 BIS. SYSTÈME DE GLISSER-DÉPOSER TACTILE & SOURIS (DRAG & DROP)
+        // =========================================================================
+        function makeDraggable(tokenEl, getDropZones, onDropCallback) {
+            let isDragging = false;
+            let offsetX = 0;
+            let offsetY = 0;
+            let activeHoveredZone = null;
+
+            const onPointerDown = (e) => {
+                if (tokenEl.dataset.locked === 'true') return;
+                e.preventDefault();
+                audio.init();
+
+                const rect = tokenEl.getBoundingClientRect();
+                offsetX = e.clientX - rect.left;
+                offsetY = e.clientY - rect.top;
+
+                tokenEl.style.width = `${rect.width}px`;
+                tokenEl.style.height = `${rect.height}px`;
+                tokenEl.style.left = `${rect.left}px`;
+                tokenEl.style.top = `${rect.top}px`;
+                tokenEl.classList.add('dragging');
+
+                isDragging = true;
+                tokenEl.setPointerCapture(e.pointerId);
+            };
+
+            const onPointerMove = (e) => {
+                if (!isDragging) return;
+                e.preventDefault();
+
+                const newLeft = e.clientX - offsetX;
+                const newTop = e.clientY - offsetY;
+                tokenEl.style.left = `${newLeft}px`;
+                tokenEl.style.top = `${newTop}px`;
+
+                const zones = getDropZones();
+                let closestZone = null;
+                let minDistance = 75;
+
+                zones.forEach((zone) => {
+                    zone.classList.remove('drop-zone-active');
+                    const zRect = zone.getBoundingClientRect();
+                    const zCenterX = zRect.left + zRect.width / 2;
+                    const zCenterY = zRect.top + zRect.height / 2;
+                    const dist = Math.hypot(e.clientX - zCenterX, e.clientY - zCenterY);
+                    if (dist < minDistance) {
+                        minDistance = dist;
+                        closestZone = zone;
+                    }
+                });
+
+                activeHoveredZone = closestZone;
+                if (activeHoveredZone) {
+                    activeHoveredZone.classList.add('drop-zone-active');
+                }
+            };
+
+            const onPointerUp = (e) => {
+                if (!isDragging) return;
+                isDragging = false;
+                try {
+                    tokenEl.releasePointerCapture(e.pointerId);
+                } catch (_) {}
+
+                tokenEl.classList.remove('dragging');
+                tokenEl.style.width = '';
+                tokenEl.style.height = '';
+                tokenEl.style.left = '';
+                tokenEl.style.top = '';
+
+                if (activeHoveredZone) {
+                    activeHoveredZone.classList.remove('drop-zone-active');
+                    const target = activeHoveredZone;
+                    activeHoveredZone = null;
+                    onDropCallback(target, tokenEl);
+                }
+            };
+
+            tokenEl.onpointerdown = onPointerDown;
+            tokenEl.onpointermove = onPointerMove;
+            tokenEl.onpointerup = onPointerUp;
+            tokenEl.onpointercancel = onPointerUp;
+        }
+
+        // =========================================================================
+        // 3. SCÉNARIO URBAIN DES 8 CHAPITRES D'ABIDJAN
+        // =========================================================================
+        const TOTAL_MISSIONS = 8;
+        let currentMissionIndex = 0;
+        let currentMission = null;
+        let score = 0;
+        let missionHadError = false;
+        let usedMissionKeys = new Set();
+
+        const CHAPTER_SCENARIOS = [
+            {
+                badge: "Chapitre 1 • L'Atelier de Couture d'Adjamé",
+                location: "📍 Commune d'Adjamé • Abidjan",
+                env: "tailor",
+                title: "Les Pagnes Kita & Wax du Festival",
+                avatar: "🧵",
+                speaker: "Le Vieux Griot",
+                contextQuote: "« Mesure exactement la bande de pagne Kita sur la règle pour nos tenues d'Abidjan ! »",
+                dialogues: [
+                    { speaker: "Le Vieux Griot", color: "bg-amber-600", text: "« Bienvenue à Adjamé ! Le maître couturier doit découper des bandes de pagne Kita aux mesures exactes. »" },
+                    { speaker: "Aya", color: "bg-pink-600", text: "« Regarde Koffi, avec la Règle Magique graduée, impossible de se tromper de mesure ! »" }
+                ]
+            },
+            {
+                badge: "Chapitre 2 • Le Grand Marché de Treichville",
+                location: "📍 Commune de Treichville • Abidjan",
+                env: "market",
+                title: "Les Paniers de Fruits de Treichville",
+                avatar: "🥭",
+                speaker: "Tantie Awa",
+                contextQuote: "« Aide-moi à peser et partager la part exacte de mangues et d'ananas pour les clients ! »",
+                dialogues: [
+                    { speaker: "Tantie Awa", color: "bg-orange-600", text: "« Il y a foule au grand marché de Treichville ce matin ! Pouvez-vous m'aider à préparer les paniers de fruits ? »" },
+                    { speaker: "Koffi", color: "bg-emerald-600", text: "« Avec plaisir Tantie Awa ! Plaçons d'abord la fraction sur la règle pour voir la quantité exacte. »" }
+                ]
+            },
+            {
+                badge: "Chapitre 3 • Le Boulevard de Yopougon",
+                location: "📍 Commune de Yopougon • Abidjan",
+                env: "boulevard",
+                title: "La Jauge de Carburant du Gbaka",
+                avatar: "🚌",
+                speaker: "Tonton Kouassi",
+                contextQuote: "« Indique sur la jauge graduée la fraction du plein pour relier Yopougon au Plateau ! »",
+                dialogues: [
+                    { speaker: "Tonton Kouassi", color: "bg-sky-600", text: "« Mon Gbaka orange et les Wôrô-wôrô jaunes sont prêts à quitter Yopougon ! Vérifions la jauge d'essence. »" },
+                    { speaker: "Aya", color: "bg-pink-600", text: "« La jauge du tableau de bord fonctionne exactement comme notre règle graduée ! »" }
+                ]
+            },
+            {
+                badge: "Chapitre 4 • Le Maquis de Marcory Zone 4",
+                location: "📍 Marcory Zone 4 • Abidjan",
+                env: "maquis",
+                title: "Le Festin d'Alloco et Jus de Bissap",
+                avatar: "🍌",
+                speaker: "Maman Fatou",
+                contextQuote: "« Dose la fraction de jus de bissap frais dans les grands pichets du maquis ! »",
+                dialogues: [
+                    { speaker: "Maman Fatou", color: "bg-rose-600", text: "« L'alloco bien doré sort de la cuisine ici à Marcory ! Il me faut la mesure précise de jus de bissap et de gnamakoudji. »" },
+                    { speaker: "Koffi", color: "bg-emerald-600", text: "« On va repérer le niveau sur la règle et comparer les pichets entre eux ! »" }
+                ]
+            },
+            {
+                badge: "Chapitre 5 • Le Pont HKB sur la Lagune Ébrié",
+                location: "📍 Pont Henri Konan Bédié • Abidjan",
+                env: "bridge",
+                title: "La Traversée de la Lagune Ébrié",
+                avatar: "🌉",
+                speaker: "Ingénieur Seydou",
+                contextQuote: "« Repère à quelle fraction du Pont HKB se trouve l'équipe d'éclairage ! »",
+                dialogues: [
+                    { speaker: "Ingénieur Seydou", color: "bg-indigo-600", text: "« Nous installons des guirlandes LED tout le long des grands haubans du Pont HKB au-dessus de la lagune Ébrié ! »" },
+                    { speaker: "Aya", color: "bg-pink-600", text: "« Chaque pylône découpe le pont en parts égales. À nous de trouver le bon repère ! »" }
+                ]
+            },
+            {
+                badge: "Chapitre 6 • Le Studio Coupé-Décalé de Cocody",
+                location: "📍 Commune de Cocody • Abidjan",
+                env: "studio",
+                title: "Le Rythme sur la Table de Mixage",
+                avatar: "🎧",
+                speaker: "DJ Konaté",
+                contextQuote: "« Règle le curseur sonore à la bonne fraction pour lancer le son d'Abidjan ! »",
+                dialogues: [
+                    { speaker: "DJ Konaté", color: "bg-purple-600", text: "« Ici à Cocody, on prépare l'ambiance musicale du grand concert ! Il faut ajuster chaque piste au millimètre ! »" },
+                    { speaker: "Koffi", color: "bg-emerald-600", text: "« Trop fort ce studio ! Regarde les graduations lumineuses sur la console de mixage. »" }
+                ]
+            },
+            {
+                badge: "Chapitre 7 • Le Terrain de Maracana de Koumassi",
+                location: "📍 Commune de Koumassi • Abidjan",
+                env: "stadium",
+                title: "L'Entraînement des Éléphants Juniors",
+                avatar: "⚽",
+                speaker: "Coach Mamadou",
+                contextQuote: "« Mesure la fraction du terrain de Koumassi parcourue lors de l'exercice de passes ! »",
+                dialogues: [
+                    { speaker: "Coach Mamadou", color: "bg-emerald-700", text: "« Avant le grand tournoi de Maracana de Koumassi, plaçons les plots d'entraînement aux bonnes fractions du terrain ! »" },
+                    { speaker: "Aya", color: "bg-pink-600", text: "« Plus qu'une étape avant le grand spectacle nocturne au Plateau ! »" }
+                ]
+            },
+            {
+                badge: "Chapitre 8 • Le Festival des Lumières du Plateau",
+                location: "📍 Le Plateau • Centre d'Abidjan",
+                env: "festival",
+                title: "Le Grand Final devant les Tours du Plateau",
+                avatar: "🎆",
+                speaker: "Le Vieux Griot",
+                contextQuote: "« Réussis cette ultime mesure au Plateau pour lancer le feu d'artifice sur la lagune ! »",
+                dialogues: [
+                    { speaker: "Le Vieux Griot", color: "bg-amber-600", text: "« Tout Abidjan est réuni au Plateau devant les tours illuminées ! Montrez votre talent de Maîtres des Fractions ! »" },
+                    { speaker: "Aya & Koffi", color: "bg-emerald-600", text: "« C'est parti pour le défi final d'Abidjan ! »" }
+                ]
+            }
+        ];
+
+        function generateMission() {
+            const denominators = [2, 3, 4, 5, 6, 8];
+            let den, num, rulerUnits, totalSegments, key;
+
+            let attempts = 0;
+            do {
+                den = denominators[Math.floor(Math.random() * denominators.length)];
+                rulerUnits = (Math.random() < 0.35 && den <= 4) ? 2 : 1;
+                totalSegments = den * rulerUnits;
+                num = 1 + Math.floor(Math.random() * totalSegments);
+                key = `${num}/${den}_${rulerUnits}`;
+                attempts++;
+            } while (usedMissionKeys.has(key) && attempts < 25);
+
+            usedMissionKeys.add(key);
+
+            let compareRightType = 'whole';
+            let compareRightNum = 1;
+            let compareRightDen = 1;
+
+            if (Math.random() < 0.55) {
+                compareRightType = 'whole';
+                compareRightNum = 1;
+                compareRightDen = 1;
+            } else {
+                compareRightType = 'fraction';
+                if (Math.random() < 0.5) {
+                    compareRightNum = 1;
+                    compareRightDen = 2;
+                } else {
+                    compareRightDen = den;
+                    const candidates = [];
+                    for (let c = 1; c <= totalSegments; c++) {
+                        if (c !== num) candidates.push(c);
+                    }
+                    compareRightNum = candidates.length > 0
+                        ? candidates[Math.floor(Math.random() * candidates.length)]
+                        : num;
+                }
+            }
+
+            const leftVal = num / den;
+            const rightVal = compareRightNum / compareRightDen;
+            let expectedOp = '=';
+            if (Math.abs(leftVal - rightVal) < 0.0001) {
+                expectedOp = '=';
+            } else if (leftVal < rightVal) {
+                expectedOp = '<';
+            } else {
+                expectedOp = '>';
+            }
+
+            return {
+                num, den, rulerUnits, totalSegments,
+                compareRightType, compareRightNum, compareRightDen, expectedOp
+            };
+        }
+
+        function createFractionHTML(num, den, sizeClass = 'text-2xl sm:text-3xl') {
+            return `
+                <div class="inline-flex flex-col items-center leading-none title-font ${sizeClass} font-bold text-amber-950">
+                    <span class="px-1.5 pb-0.5">${num}</span>
+                    <span class="w-full h-1 bg-amber-950 rounded-full my-0.5"></span>
+                    <span class="px-1.5 pt-0.5">${den}</span>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 5. DESSIN DES PERSONNAGES ET DES DÉCORS URBAINS DÉTAILLÉS SUR CANVAS
+        // =========================================================================
+        function drawVillageCharacter(c, x, y, role, now) {
+            const phase = role === 'aya' ? 1.1 : role === 'koffi' ? 2.3 : role === 'npc' ? 3.5 : 0;
+            const bounce = Math.sin(now * 0.005 + phase) * 3.5;
+            c.save();
+            c.translate(x, y + bounce);
+
+            // Ombre au sol sur le trottoir
+            c.fillStyle = 'rgba(15, 23, 42, 0.22)';
+            c.beginPath();
+            c.ellipse(0, 30 - bounce, 18, 5, 0, 0, Math.PI * 2);
+            c.fill();
+
+            // Chaussures / Baskets urbaines
+            c.fillStyle = '#ffffff';
+            c.strokeStyle = '#1e293b';
+            c.lineWidth = 2;
+            c.beginPath();
+            c.roundRect(-14, 22, 11, 7, 3);
+            c.roundRect(3, 22, 11, 7, 3);
+            c.fill();
+            c.stroke();
+
+            // Vêtements urbains colorés avec motifs Wax modernes
+            const outfitColors = {
+                griot: '#0284c7',
+                aya: '#ec4899',
+                koffi: '#10b981',
+                npc: '#f97316'
+            };
+            c.fillStyle = outfitColors[role] || '#f59e0b';
+            c.strokeStyle = '#451a03';
+            c.lineWidth = 2.5;
+            c.beginPath();
+            c.roundRect(-18, -14, 36, 38, 11);
+            c.fill();
+            c.stroke();
+
+            // Détails vestimentaires (col brodé ou casque audio pour Koffi)
+            c.strokeStyle = '#fde047';
+            c.lineWidth = 2.2;
+            c.beginPath();
+            c.moveTo(-7, -13);
+            c.lineTo(0, 1);
+            c.lineTo(7, -13);
+            c.stroke();
+
+            // Tête expressive
+            c.fillStyle = '#7c2d12';
+            c.strokeStyle = '#451a03';
+            c.lineWidth = 2.5;
+            c.beginPath();
+            c.arc(0, -28, 16, 0, Math.PI * 2);
+            c.fill();
+            c.stroke();
+
+            // Coiffures et accessoires urbains
+            if (role === 'griot') {
+                c.fillStyle = '#f59e0b';
+                c.beginPath();
+                c.arc(0, -34, 15, Math.PI, 0);
+                c.fill();
+                c.fillStyle = '#f8fafc';
+                c.beginPath();
+                c.arc(0, -18, 8, 0, Math.PI);
+                c.fill();
+            } else if (role === 'aya') {
+                c.fillStyle = '#1e1b4b';
+                c.beginPath();
+                c.arc(-15, -36, 6.5, 0, Math.PI * 2);
+                c.arc(15, -36, 6.5, 0, Math.PI * 2);
+                c.fill();
+                // Bandeau rose
+                c.strokeStyle = '#f472b6';
+                c.lineWidth = 3;
+                c.beginPath();
+                c.arc(0, -30, 15, Math.PI + 0.3, -0.3);
+                c.stroke();
+            } else if (role === 'koffi') {
+                // Casquette urbaine stylée
+                c.fillStyle = '#facc15';
+                c.beginPath();
+                c.arc(0, -34, 15, Math.PI, 0);
+                c.fill();
+                c.fillRect(-2, -36, 20, 4);
+            } else if (role === 'npc') {
+                c.fillStyle = '#facc15';
+                c.beginPath();
+                c.ellipse(0, -40, 16, 8, -0.1, 0, Math.PI * 2);
+                c.fill();
+                c.stroke();
+            }
+
+            // Yeux et sourire
+            c.fillStyle = '#ffffff';
+            c.beginPath();
+            c.arc(-5, -30, 2.6, 0, Math.PI * 2);
+            c.arc(5, -30, 2.6, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = '#0f172a';
+            c.beginPath();
+            c.arc(-5, -30, 1.3, 0, Math.PI * 2);
+            c.arc(5, -30, 1.3, 0, Math.PI * 2);
+            c.fill();
+
+            c.strokeStyle = '#fde68a';
+            c.lineWidth = 2;
+            c.beginPath();
+            c.arc(0, -24, 6, 0.2, Math.PI - 0.2);
+            c.stroke();
+
+            c.restore();
+        }
+
+        // Dessine la ligne d'horizon des immeubles modernes (Plateau Abidjan / Ouaga 2000)
+        function drawCitySkyline(c, w, h, isNight) {
+            const buildings = [
+                { x: 0.04, bw: 0.11, bh: 0.42, color: isNight ? '#1e293b' : '#94a3b8' },
+                { x: 0.16, bw: 0.13, bh: 0.56, color: isNight ? '#0f172a' : '#64748b' },
+                { x: 0.31, bw: 0.10, bh: 0.38, color: isNight ? '#1e293b' : '#94a3b8' },
+                { x: 0.43, bw: 0.14, bh: 0.62, color: isNight ? '#0f172a' : '#475569' },
+                { x: 0.59, bw: 0.11, bh: 0.46, color: isNight ? '#1e293b' : '#64748b' },
+                { x: 0.72, bw: 0.12, bh: 0.52, color: isNight ? '#0f172a' : '#94a3b8' }
+            ];
+
+            const baseLine = h * 0.78;
+            buildings.forEach((b, bIdx) => {
+                const bx = w * b.x;
+                const bw = w * b.bw;
+                const bh = h * b.bh;
+                const by = baseLine - bh;
+
+                c.fillStyle = b.color;
+                c.beginPath();
+                c.roundRect(bx, by, bw, bh, [6, 6, 0, 0]);
+                c.fill();
+
+                // Antenne sur les grandes tours
+                if (bIdx === 1 || bIdx === 3) {
+                    c.strokeStyle = isNight ? '#ef4444' : '#475569';
+                    c.lineWidth = 2;
+                    c.beginPath();
+                    c.moveTo(bx + bw / 2, by);
+                    c.lineTo(bx + bw / 2, by - 16);
+                    c.stroke();
+                    if (isNight) {
+                        c.fillStyle = '#ef4444';
+                        c.beginPath();
+                        c.arc(bx + bw / 2, by - 17, 3, 0, Math.PI * 2);
+                        c.fill();
+                    }
+                }
+
+                // Grille de fenêtres illuminées
+                const cols = 3;
+                const rows = Math.floor(bh / 18);
+                const padX = bw / (cols + 1);
+                for (let r = 1; r < rows; r++) {
+                    for (let col = 1; col <= cols; col++) {
+                        const lit = isNight ? ((r + col + bIdx) % 2 === 0) : true;
+                        c.fillStyle = isNight
+                            ? (lit ? '#fde047' : '#334155')
+                            : 'rgba(224, 242, 254, 0.75)';
+                        c.fillRect(bx + col * padX - 4, by + r * 16, 8, 9);
+                    }
+                }
+            });
+        }
+
+        // Dessine un palmier urbain bordant les avenues
+        function drawUrbanPalm(c, x, groundY, scale = 1) {
+            c.save();
+            c.translate(x, groundY);
+            c.scale(scale, scale);
+            c.fillStyle = '#78350f';
+            c.fillRect(-4, -56, 8, 56);
+            c.fillStyle = '#16a34a';
+            for (let a = -2; a <= 2; a++) {
+                c.beginPath();
+                c.ellipse(a * 12, -58 + Math.abs(a) * 3, 18, 6, a * 0.35, 0, Math.PI * 2);
+                c.fill();
+            }
+            c.restore();
+        }
+
+        function drawEnvironmentScene(c, w, h, envType, now) {
+            const isNight = envType === 'festival';
+
+            // 1. Ciel urbain
+            const skyGrad = c.createLinearGradient(0, 0, 0, h * 0.8);
+            if (isNight) {
+                skyGrad.addColorStop(0, '#0f172a');
+                skyGrad.addColorStop(1, '#1e1b4b');
+            } else if (envType === 'bridge') {
+                skyGrad.addColorStop(0, '#38bdf8');
+                skyGrad.addColorStop(1, '#fef3c7');
+            } else {
+                skyGrad.addColorStop(0, '#7dd3fc');
+                skyGrad.addColorStop(1, '#fef9c3');
+            }
+            c.fillStyle = skyGrad;
+            c.fillRect(0, 0, w, h);
+
+            // Soleil ou Lune + Étoiles
+            if (isNight) {
+                c.fillStyle = '#fef9c3';
+                c.beginPath();
+                c.arc(w * 0.88, h * 0.18, 20, 0, Math.PI * 2);
+                c.fill();
+                for (let s = 0; s < 16; s++) {
+                    const sx = (w * ((s * 67) % 100)) / 100;
+                    const sy = (h * 0.36 * ((s * 43) % 100)) / 100 + 8;
+                    c.fillStyle = `rgba(255,255,255,${0.4 + 0.5 * Math.sin(now * 0.005 + s)})`;
+                    c.beginPath();
+                    c.arc(sx, sy, 2, 0, Math.PI * 2);
+                    c.fill();
+                }
+            } else {
+                c.fillStyle = '#fde047';
+                c.beginPath();
+                c.arc(w * 0.88, h * 0.18, 28, 0, Math.PI * 2);
+                c.fill();
+            }
+
+            // 2. Gratte-ciel et tours modernes en arrière-plan
+            drawCitySkyline(c, w, h, isNight);
+
+            // 3. Décors urbains spécifiques à chaque quartier
+            if (envType === 'bridge') {
+                // Eau de la lagune Ébrié + Grand Pont à haubans illuminé
+                c.fillStyle = '#0284c7';
+                c.fillRect(0, h * 0.64, w, h * 0.18);
+                // Tablier du pont
+                c.fillStyle = '#334155';
+                c.fillRect(0, h * 0.56, w, 10);
+                // Pylônes blancs et haubans dorés
+                [w * 0.25, w * 0.55].forEach(px => {
+                    c.fillStyle = '#f8fafc';
+                    c.fillRect(px - 5, h * 0.22, 10, h * 0.44);
+                    c.strokeStyle = '#facc15';
+                    c.lineWidth = 1.6;
+                    for (let k = 1; k <= 4; k++) {
+                        c.beginPath();
+                        c.moveTo(px, h * 0.24 + k * 8);
+                        c.lineTo(px - k * 24, h * 0.56);
+                        c.moveTo(px, h * 0.24 + k * 8);
+                        c.lineTo(px + k * 24, h * 0.56);
+                        c.stroke();
+                    }
+                });
+            } else if (envType === 'boulevard') {
+                // Avenue goudronnée + Gbaka orange et Taxi-compteur jaune animés
+                c.fillStyle = '#334155';
+                c.fillRect(0, h * 0.68, w, h * 0.16);
+                c.strokeStyle = '#ffffff';
+                c.setLineDash([16, 12]);
+                c.lineWidth = 3;
+                c.beginPath();
+                c.moveTo(0, h * 0.76);
+                c.lineTo(w, h * 0.76);
+                c.stroke();
+                c.setLineDash([]);
+
+                // Gbaka orange qui roule doucement
+                const gx = ((now * 0.04) % (w + 120)) - 90;
+                c.fillStyle = '#f97316';
+                c.beginPath();
+                c.roundRect(gx, h * 0.60, 74, 34, 8);
+                c.fill();
+                c.fillStyle = '#fde047';
+                c.fillRect(gx, h * 0.74, 74, 6);
+                c.fillStyle = '#bae6fd';
+                c.fillRect(gx + 8, h * 0.63, 18, 12);
+                c.fillRect(gx + 32, h * 0.63, 18, 12);
+                c.fillStyle = '#0f172a';
+                c.beginPath();
+                c.arc(gx + 16, h * 0.78, 7, 0, Math.PI * 2);
+                c.arc(gx + 58, h * 0.78, 7, 0, Math.PI * 2);
+                c.fill();
+            } else if (envType === 'market') {
+                // Étals colorés du Grand Marché + Parasols + Fruits
+                drawUrbanPalm(c, w * 0.08, h * 0.78, 0.9);
+                c.fillStyle = '#92400e';
+                c.fillRect(w * 0.14, h * 0.64, 110, 26);
+                // Parasol rayé rouge et jaune
+                c.fillStyle = '#ef4444';
+                c.beginPath();
+                c.arc(w * 0.24, h * 0.54, 48, Math.PI, 0);
+                c.fill();
+                c.fillStyle = '#facc15';
+                c.beginPath();
+                c.arc(w * 0.24, h * 0.54, 26, Math.PI, 0);
+                c.fill();
+                // Tas de mangues et d'oranges sur l'étal
+                for (let f = 0; f < 6; f++) {
+                    c.fillStyle = f % 2 === 0 ? '#f97316' : '#facc15';
+                    c.beginPath();
+                    c.arc(w * 0.16 + f * 15, h * 0.62, 6, 0, Math.PI * 2);
+                    c.fill();
+                }
+            } else if (envType === 'maquis') {
+                // Devanture du Maquis urbain avec enseigne lumineuse et table
+                c.fillStyle = '#fef3c7';
+                c.fillRect(w * 0.10, h * 0.50, 125, 42);
+                c.fillStyle = '#ea580c';
+                c.fillRect(w * 0.10, h * 0.44, 125, 14);
+                c.fillStyle = '#ffffff';
+                c.font = 'bold 10px Fredoka, sans-serif';
+                c.fillText('MAQUIS CHEZ FATOU', w * 0.12, h * 0.49);
+            } else if (envType === 'studio') {
+                // Enceintes de concert et console lumineuse
+                c.fillStyle = '#1e293b';
+                c.fillRect(w * 0.12, h * 0.52, 34, 46);
+                c.fillRect(w * 0.36, h * 0.52, 34, 46);
+                c.fillStyle = '#38bdf8';
+                c.beginPath();
+                c.arc(w * 0.12 + 17, h * 0.59, 8, 0, Math.PI * 2);
+                c.arc(w * 0.12 + 17, h * 0.72, 10, 0, Math.PI * 2);
+                c.arc(w * 0.36 + 17, h * 0.59, 8, 0, Math.PI * 2);
+                c.arc(w * 0.36 + 17, h * 0.72, 10, 0, Math.PI * 2);
+                c.fill();
+            } else if (envType === 'stadium') {
+                // Pelouse verte du terrain de foot + cage de but + ballon
+                c.fillStyle = '#16a34a';
+                c.fillRect(0, h * 0.76, w, h * 0.24);
+                c.strokeStyle = '#ffffff';
+                c.lineWidth = 3;
+                c.strokeRect(w * 0.08, h * 0.58, 56, 36);
+                // Ballon de foot qui rebondit
+                const ballY = h * 0.75 - Math.abs(Math.sin(now * 0.006)) * 18;
+                c.fillStyle = '#ffffff';
+                c.beginPath();
+                c.arc(w * 0.45, ballY, 8, 0, Math.PI * 2);
+                c.fill();
+                c.stroke();
+            } else {
+                // Avenue bordée de palmiers et lampadaires urbains
+                drawUrbanPalm(c, w * 0.10, h * 0.78, 1);
+                drawUrbanPalm(c, w * 0.45, h * 0.78, 0.85);
+            }
+
+            // 4. Trottoir pavé urbain au premier plan
+            if (envType !== 'stadium') {
+                c.fillStyle = isNight ? '#334155' : '#cbd5e1';
+                c.fillRect(0, h * 0.78, w, h * 0.22);
+                c.fillStyle = '#f59e0b';
+                c.fillRect(0, h * 0.78, w, 5);
+            }
+
+            // Lampadaire urbain moderne
+            c.strokeStyle = '#475569';
+            c.lineWidth = 4;
+            c.beginPath();
+            c.moveTo(w * 0.92, h * 0.78);
+            c.lineTo(w * 0.92, h * 0.36);
+            c.lineTo(w * 0.86, h * 0.36);
+            c.stroke();
+            c.fillStyle = isNight ? '#fef08a' : '#f8fafc';
+            c.beginPath();
+            c.arc(w * 0.86, h * 0.38, 6, 0, Math.PI * 2);
+            c.fill();
+
+            // 5. Guirlandes de fête pour le final
+            if (isNight) {
+                const fColors = ['#ef4444', '#facc15', '#10b981', '#38bdf8'];
+                for (let f = 1; f <= 5; f++) {
+                    const fx = w * (0.12 + f * 0.14);
+                    const fy = h * 0.26 + Math.sin(now * 0.005 + f) * 5;
+                    c.fillStyle = fColors[f % fColors.length];
+                    c.beginPath();
+                    c.arc(fx, fy, 7, 0, Math.PI * 2);
+                    c.fill();
+                }
+            }
+
+            // 6. Mise en scène des personnages sur l'avenue
+            if (envType === 'tailor' || envType === 'festival') {
+                drawVillageCharacter(c, w * 0.26, h * 0.70, 'griot', now);
+            } else {
+                drawVillageCharacter(c, w * 0.26, h * 0.70, 'npc', now);
+            }
+            drawVillageCharacter(c, w * 0.62, h * 0.72, 'aya', now);
+            drawVillageCharacter(c, w * 0.78, h * 0.72, 'koffi', now);
+        }
+
+        // =========================================================================
+        // 6. DIAPORAMA ANIMÉ D'INTRODUCTION (DÉFILEMENT MANUEL)
+        // =========================================================================
+        const introCanvas = document.getElementById('intro-canvas');
+        const introCtx = introCanvas.getContext('2d');
+        const sceneCounterEl = document.getElementById('scene-counter');
+        const speakerBadgeEl = document.getElementById('speaker-badge');
+        const cinematicDialogueEl = document.getElementById('cinematic-dialogue');
+        const prevSceneBtn = document.getElementById('prev-scene-btn');
+        const nextSceneBtn = document.getElementById('next-scene-btn');
+        const slideDots = document.querySelectorAll('.slide-dot');
+
+        const INTRO_SCENES = [
+            {
+                speaker: "Le Vieux Griot 🪘",
+                badgeColor: "bg-amber-600",
+                env: "tailor",
+                dialogue: "« Bienvenue à Abidjan ! Entre la lagune Ébrié et les tours du Plateau, Aya et Koffi préparent le grand festival de la ville ! »"
+            },
+            {
+                speaker: "Aya & Koffi 👧🏾👦🏾",
+                badgeColor: "bg-sky-600",
+                env: "boulevard",
+                dialogue: "« D'Adjamé et Treichville jusqu'à Yopougon, Cocody et le Pont HKB, tout Abidjan a besoin de mesures exactes ! »"
+            },
+            {
+                speaker: "Le Vieux Griot ✨",
+                badgeColor: "bg-emerald-600",
+                env: "festival",
+                dialogue: "« Grâce à ma Règle Magique graduée et aux signes < , = , >, relevez les 8 défis des quartiers d'Abidjan ! »"
+            }
+        ];
+
+        let introActive = false;
+        let currentSceneIdx = 0;
+        let introAnimFrame = null;
+
+        function startIntroCinematic() {
+            audio.init();
+            audio.playBalafon(523.25);
+
+            startScreen.classList.add('hidden');
+            victoryScreen.classList.add('hidden');
+            storyInterludeScreen.classList.add('hidden');
+            gameScreen.classList.add('hidden');
+            introCinematicScreen.classList.remove('hidden');
+
+            introCanvas.width = introCanvas.parentElement.clientWidth;
+            introCanvas.height = introCanvas.parentElement.clientHeight;
+
+            introActive = true;
+            loadIntroScene(0);
+            renderIntroFrame();
+        }
+
+        function loadIntroScene(idx) {
+            currentSceneIdx = idx;
+            const scene = INTRO_SCENES[idx];
+
+            sceneCounterEl.textContent = `Slide ${idx + 1} / ${INTRO_SCENES.length}`;
+            speakerBadgeEl.textContent = scene.speaker;
+            speakerBadgeEl.className = `${scene.badgeColor} text-white text-xs font-extrabold uppercase px-3 py-0.5 rounded-full`;
+            cinematicDialogueEl.textContent = scene.dialogue;
+
+            if (idx === 0) {
+                prevSceneBtn.classList.add('hidden');
+            } else {
+                prevSceneBtn.classList.remove('hidden');
+            }
+
+            nextSceneBtn.textContent = idx === INTRO_SCENES.length - 1 ? "Commencer le Chapitre 1 🚀" : "Suivant ➡️";
+
+            slideDots.forEach((dot, i) => {
+                if (i === idx) {
+                    dot.classList.remove('bg-amber-300');
+                    dot.classList.add('bg-amber-600', 'scale-125');
+                } else {
+                    dot.classList.add('bg-amber-300');
+                    dot.classList.remove('bg-amber-600', 'scale-125');
+                }
+            });
+
+            audio.playBalafon(440 + idx * 110, 0, 0.25);
+        }
+
+        function finishIntroAndStartGame() {
+            introActive = false;
+            cancelAnimationFrame(introAnimFrame);
+            introCinematicScreen.classList.add('hidden');
+            startGame();
+        }
+
+        function renderIntroFrame(now = performance.now()) {
+            if (!introActive) return;
+            const w = introCanvas.width;
+            const h = introCanvas.height;
+            introCtx.clearRect(0, 0, w, h);
+
+            const currentEnv = INTRO_SCENES[currentSceneIdx].env || 'tailor';
+            drawEnvironmentScene(introCtx, w, h, currentEnv, now);
+            drawVillageCharacter(introCtx, w * 0.26, h * 0.70, 'griot', now);
+
+            if (currentSceneIdx === 1) {
+                introCtx.fillStyle = '#0284c7';
+                introCtx.font = 'bold 24px Fredoka, sans-serif';
+                introCtx.textAlign = 'center';
+                introCtx.fillText('1/4  •  2/3  •  3/4', w * 0.68, h * 0.42 + Math.sin(now * 0.006) * 4);
+            } else if (currentSceneIdx === 2) {
+                introCtx.fillStyle = '#fde047';
+                introCtx.font = 'bold 26px Fredoka, sans-serif';
+                introCtx.textAlign = 'center';
+                introCtx.fillText('<   =   >', w * 0.68, h * 0.42 + Math.sin(now * 0.006) * 4);
+            }
+
+            introAnimFrame = requestAnimationFrame(renderIntroFrame);
+        }
+
+        // =========================================================================
+        // 7. ANIMATION DES SCÈNES ENTRE LES MISSIONS (INTERLUDE)
+        // =========================================================================
+        const interludeCanvas = document.getElementById('interlude-canvas');
+        const interludeCtx = interludeCanvas.getContext('2d');
+        let interludeActive = false;
+        let interludeAnimFrame = null;
+        let currentInterludeEnv = 'orchard';
+
+        function renderInterludeFrame(now = performance.now()) {
+            if (!interludeActive) return;
+            const w = interludeCanvas.width;
+            const h = interludeCanvas.height;
+            interludeCtx.clearRect(0, 0, w, h);
+            drawEnvironmentScene(interludeCtx, w, h, currentInterludeEnv, now);
+            interludeAnimFrame = requestAnimationFrame(renderInterludeFrame);
+        }
+
+        function showStoryInterlude(missionIdx) {
+            const chapter = CHAPTER_SCENARIOS[missionIdx % CHAPTER_SCENARIOS.length];
+            gameScreen.classList.add('hidden');
+            storyInterludeScreen.classList.remove('hidden');
+
+            document.getElementById('interlude-chapter-badge').textContent = chapter.badge;
+            document.getElementById('interlude-location-tag').textContent = chapter.location;
+            document.getElementById('interlude-title').textContent = chapter.title;
+
+            const dialoguesBox = document.getElementById('interlude-dialogues-box');
+            dialoguesBox.innerHTML = '';
+            chapter.dialogues.forEach(line => {
+                const row = document.createElement('div');
+                row.className = 'bg-white border-2 border-amber-200 rounded-2xl p-3 shadow-sm';
+                row.innerHTML = `
+                    <span class="${line.color} text-white text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full inline-block mb-1">
+                        ${line.speaker}
+                    </span>
+                    <p class="text-amber-950 font-bold text-sm sm:text-base leading-snug">${line.text}</p>
+                `;
+                dialoguesBox.appendChild(row);
+            });
+
+            document.getElementById('continue-mission-btn').textContent = `Commencer la Mission ${missionIdx + 1} ➡️`;
+
+            interludeCanvas.width = interludeCanvas.parentElement.clientWidth;
+            interludeCanvas.height = interludeCanvas.parentElement.clientHeight;
+            currentInterludeEnv = chapter.env;
+            interludeActive = true;
+            cancelAnimationFrame(interludeAnimFrame);
+            renderInterludeFrame();
+
+            audio.playBalafon(587.33, 0, 0.25);
+        }
+
+        // =========================================================================
+        // 8. DÉROULEMENT D'UNE MISSION (DÉFI 1 PUIS DÉFI 2)
+        // =========================================================================
+        const startScreen = document.getElementById('start-screen');
+        const introCinematicScreen = document.getElementById('intro-cinematic-screen');
+        const storyInterludeScreen = document.getElementById('story-interlude-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const victoryScreen = document.getElementById('victory-screen');
+        const liveScoreEl = document.getElementById('live-score');
+        const missionDots = document.querySelectorAll('.mission-dot');
+
+        const missionStepBadge = document.getElementById('mission-step-badge');
+        const missionInstruction = document.getElementById('mission-instruction');
+        const challenge1Area = document.getElementById('challenge1-area');
+        const challenge2Area = document.getElementById('challenge2-area');
+        const fractionSourceSlot = document.getElementById('fraction-source-slot');
+        const rulerSegmentsBar = document.getElementById('ruler-segments-bar');
+        const rulerDropMarkers = document.getElementById('ruler-drop-markers');
+        const rulerPartsLabel = document.getElementById('ruler-parts-label');
+        const rulerMaxLabel = document.getElementById('ruler-max-label');
+
+        const feedbackBanner = document.getElementById('feedback-banner');
+        const nextActionWrap = document.getElementById('next-action-wrap');
+        const nextActionBtn = document.getElementById('next-action-btn');
+
+        function updateMissionDots(completedCount) {
+            missionDots.forEach((dot, idx) => {
+                if (idx < completedCount) {
+                    dot.classList.remove('opacity-25');
+                    dot.classList.add('scale-110');
+                } else {
+                    dot.classList.add('opacity-25');
+                    dot.classList.remove('scale-110');
+                }
+            });
+        }
+
+        function showFeedback(text, isGood) {
+            feedbackBanner.textContent = text;
+            feedbackBanner.className = isGood
+                ? 'mt-4 px-5 py-2.5 rounded-2xl font-extrabold text-base sm:text-lg bg-emerald-100 border-2 border-emerald-500 text-emerald-900 animate-pop'
+                : 'mt-4 px-5 py-2.5 rounded-2xl font-extrabold text-base sm:text-lg bg-red-100 border-2 border-red-400 text-red-900 animate-shake';
+            feedbackBanner.classList.remove('hidden');
+        }
+
+        function hideFeedback() {
+            feedbackBanner.classList.add('hidden');
+        }
+
+        function startGame() {
+            clearInterval(celebrationTimer);
+            interludeActive = false;
+            cancelAnimationFrame(interludeAnimFrame);
+            audio.init();
+            audio.playBalafon(523.25);
+
+            currentMissionIndex = 0;
+            score = 0;
+            usedMissionKeys.clear();
+            liveScoreEl.textContent = '0';
+            updateMissionDots(0);
+
+            startScreen.classList.add('hidden');
+            introCinematicScreen.classList.add('hidden');
+            storyInterludeScreen.classList.add('hidden');
+            victoryScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+
+            loadMission();
+        }
+
+        // -------------------------------------------------------------------------
+        // DÉFI 1 : PLACER LA FRACTION SUR LA RÈGLE GRADUÉE
+        // -------------------------------------------------------------------------
+        function loadMission() {
+            currentMission = generateMission();
+            missionHadError = false;
+
+            const chapter = CHAPTER_SCENARIOS[currentMissionIndex % CHAPTER_SCENARIOS.length];
+            document.getElementById('mission-context-avatar').textContent = chapter.avatar;
+            document.getElementById('mission-context-speaker').textContent = `${chapter.badge} • ${chapter.speaker} :`;
+            document.getElementById('mission-context-quote').textContent = chapter.contextQuote;
+
+            missionStepBadge.textContent = `Mission ${currentMissionIndex + 1}/${TOTAL_MISSIONS} • Défi 1/2 : La Règle`;
+            missionStepBadge.className = "bg-amber-100 border-2 border-amber-400 text-amber-950 font-extrabold text-xs sm:text-sm uppercase tracking-wider px-4 py-1 rounded-full mb-2";
+            missionInstruction.innerHTML = `Glisse la fraction <span class="text-amber-600 underline mx-1">${currentMission.num}/${currentMission.den}</span> sur la bonne case de la règle !`;
+
+            challenge1Area.classList.remove('hidden');
+            challenge2Area.classList.add('hidden');
+            nextActionWrap.classList.add('hidden');
+            hideFeedback();
+
+            fractionSourceSlot.innerHTML = '';
+            const token = document.createElement('div');
+            token.id = 'active-fraction-token';
+            token.className = 'draggable-token animate-float-frac bg-white border-4 border-amber-500 rounded-2xl px-5 py-2.5 shadow-lg flex items-center justify-center';
+            token.innerHTML = createFractionHTML(currentMission.num, currentMission.den, 'text-3xl sm:text-4xl');
+            fractionSourceSlot.appendChild(token);
+
+            renderRuler(currentMission);
+
+            makeDraggable(
+                token,
+                () => Array.from(document.querySelectorAll('.ruler-drop-zone')),
+                (zone, draggedToken) => handleRulerDrop(zone, draggedToken)
+            );
+        }
+
+        function renderRuler(mission) {
+            const { den, rulerUnits, totalSegments } = mission;
+            rulerPartsLabel.textContent = rulerUnits === 1
+                ? `Unité partagée en ${den}`
+                : `${rulerUnits} unités partagées en ${den}`;
+            rulerMaxLabel.textContent = `${rulerUnits}`;
+
+            rulerSegmentsBar.innerHTML = '';
+            for (let i = 0; i < totalSegments; i++) {
+                const seg = document.createElement('div');
+                seg.dataset.segIndex = i;
+                const isUnitEnd = (i + 1) % den === 0 && i !== totalSegments - 1;
+                seg.className = `ruler-seg flex-1 h-full transition-colors duration-300 ${
+                    i < totalSegments - 1
+                        ? (isUnitEnd ? 'border-r-4 border-amber-950' : 'border-r-2 border-amber-400')
+                        : ''
+                }`;
+                rulerSegmentsBar.appendChild(seg);
+            }
+
+            rulerDropMarkers.innerHTML = '';
+
+            const zeroLabel = document.createElement('div');
+            zeroLabel.className = 'absolute -left-2 top-1 title-font font-bold text-base sm:text-lg text-amber-950';
+            zeroLabel.textContent = '0';
+            rulerDropMarkers.appendChild(zeroLabel);
+
+            for (let step = 1; step <= totalSegments; step++) {
+                const pct = (step / totalSegments) * 100;
+
+                const dropZone = document.createElement('div');
+                dropZone.dataset.step = step;
+                dropZone.style.left = `${pct}%`;
+                dropZone.className = 'ruler-drop-zone absolute -translate-x-1/2 -top-[76px] w-10 h-10 sm:w-12 sm:h-12 rounded-xl border-2 border-dashed border-amber-500 bg-white/90 flex items-center justify-center text-xs font-extrabold text-amber-700 shadow-sm transition-all';
+                dropZone.textContent = '?';
+                rulerDropMarkers.appendChild(dropZone);
+
+                if (step % den === 0) {
+                    const unitVal = step / den;
+                    const unitBadge = document.createElement('div');
+                    unitBadge.style.left = `${pct}%`;
+                    unitBadge.className = 'absolute -translate-x-1/2 top-1.5 title-font font-bold text-base sm:text-xl text-amber-950 bg-amber-200 px-2 rounded-md border border-amber-500';
+                    unitBadge.textContent = `${unitVal}`;
+                    rulerDropMarkers.appendChild(unitBadge);
+                }
+            }
+        }
+
+        function handleRulerDrop(zone, tokenEl) {
+            const droppedStep = parseInt(zone.dataset.step, 10);
+
+            if (droppedStep === currentMission.num) {
+                tokenEl.dataset.locked = 'true';
+                tokenEl.classList.remove('animate-float-frac');
+
+                document.querySelectorAll('.ruler-seg').forEach((seg, idx) => {
+                    if (idx < droppedStep) {
+                        seg.classList.add('bg-emerald-400');
+                    }
+                });
+
+                zone.innerHTML = `<span class="text-lg">✅</span>`;
+                zone.classList.remove('border-dashed', 'border-amber-500', 'bg-white/90');
+                zone.classList.add('bg-emerald-500', 'border-emerald-700', 'text-white', 'scale-110');
+
+                fractionSourceSlot.innerHTML = '';
+                fractionSourceSlot.appendChild(tokenEl);
+
+                audio.playStepSuccess();
+                showFeedback(`Bravo ! ${currentMission.num}/${currentMission.den} correspond bien à ${currentMission.num} part${currentMission.num > 1 ? 's' : ''} sur la règle !`, true);
+
+                nextActionBtn.textContent = "Défi suivant (Comparer < = >) ➡️";
+                nextActionBtn.onclick = startChallenge2;
+                nextActionWrap.classList.remove('hidden');
+            } else {
+                missionHadError = true;
+                audio.playError();
+                zone.classList.remove('animate-shake');
+                void zone.offsetWidth;
+                zone.classList.add('animate-shake');
+                showFeedback(`Pas tout à fait ! Compte ${currentMission.num} graduation${currentMission.num > 1 ? 's' : ''} à partir de 0.`, false);
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // DÉFI 2 : COMPARER AVEC < , = OU > PAR DRAG & DROP
+        // -------------------------------------------------------------------------
+        function startChallenge2() {
+            hideFeedback();
+            nextActionWrap.classList.add('hidden');
+            challenge1Area.classList.add('hidden');
+            challenge2Area.classList.remove('hidden');
+
+            missionStepBadge.textContent = `Mission ${currentMissionIndex + 1}/${TOTAL_MISSIONS} • Défi 2/2 : Comparaison`;
+            missionStepBadge.className = "bg-sky-100 border-2 border-sky-400 text-sky-950 font-extrabold text-xs sm:text-sm uppercase tracking-wider px-4 py-1 rounded-full mb-2";
+
+            const rightLabel = currentMission.compareRightType === 'whole'
+                ? `${currentMission.compareRightNum}`
+                : `${currentMission.compareRightNum}/${currentMission.compareRightDen}`;
+
+            missionInstruction.innerHTML = `Compare <span class="text-amber-600">${currentMission.num}/${currentMission.den}</span> et <span class="text-sky-700">${rightLabel}</span> : glisse <strong>&lt;</strong>, <strong>=</strong> ou <strong>&gt;</strong> !`;
+
+            document.getElementById('compare-left-display').innerHTML = createFractionHTML(currentMission.num, currentMission.den);
+            renderMiniBar('compare-left-bar', currentMission.num, currentMission.den, currentMission.rulerUnits);
+
+            const rightDisplay = document.getElementById('compare-right-display');
+            if (currentMission.compareRightType === 'whole') {
+                rightDisplay.innerHTML = `<span class="title-font text-4xl sm:text-5xl font-bold text-amber-950 px-2">${currentMission.compareRightNum}</span>`;
+                renderMiniBar('compare-right-bar', currentMission.den, currentMission.den, currentMission.rulerUnits);
+            } else {
+                rightDisplay.innerHTML = createFractionHTML(currentMission.compareRightNum, currentMission.compareRightDen);
+                renderMiniBar('compare-right-bar', currentMission.compareRightNum, currentMission.compareRightDen, currentMission.rulerUnits);
+            }
+
+            const opDropZone = document.getElementById('operator-drop-zone');
+            opDropZone.textContent = '?';
+            opDropZone.className = 'w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-4 border-dashed border-sky-500 bg-sky-50 flex items-center justify-center title-font text-4xl sm:text-5xl font-bold text-sky-400 transition-all';
+
+            document.querySelectorAll('.operator-token').forEach(opToken => {
+                opToken.dataset.locked = 'false';
+                opToken.style.opacity = '1';
+                makeDraggable(
+                    opToken,
+                    () => [opDropZone],
+                    (targetZone, draggedOpToken) => handleOperatorDrop(targetZone, draggedOpToken)
+                );
+            });
+        }
+
+        function renderMiniBar(containerId, num, den, maxUnits) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            const totalParts = den * maxUnits;
+            for (let i = 0; i < totalParts; i++) {
+                const cell = document.createElement('div');
+                cell.className = `flex-1 h-full border-r border-amber-300 last:border-r-0 ${
+                    i < num ? 'bg-emerald-500' : 'bg-transparent'
+                }`;
+                container.appendChild(cell);
+            }
+        }
+
+        function handleOperatorDrop(targetZone, draggedOpToken) {
+            const chosenOp = draggedOpToken.dataset.op;
+
+            if (chosenOp === currentMission.expectedOp) {
+                document.querySelectorAll('.operator-token').forEach(t => {
+                    t.dataset.locked = 'true';
+                    if (t !== draggedOpToken) t.style.opacity = '0.35';
+                });
+
+                targetZone.textContent = chosenOp;
+                targetZone.className = 'w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-4 border-emerald-600 bg-emerald-500 text-white flex items-center justify-center title-font text-5xl sm:text-6xl font-bold shadow-lg animate-pop';
+
+                const missionPoints = missionHadError ? 70 : 100;
+                score += missionPoints;
+                liveScoreEl.textContent = score;
+                updateMissionDots(currentMissionIndex + 1);
+
+                const rightLabel = currentMission.compareRightType === 'whole'
+                    ? `${currentMission.compareRightNum}`
+                    : `${currentMission.compareRightNum}/${currentMission.compareRightDen}`;
+                const wordLabel = chosenOp === '<' ? 'est inférieur à' : chosenOp === '>' ? 'est supérieur à' : 'est égal à';
+
+                audio.playMissionComplete();
+                spawnConfetti(window.innerWidth / 2, window.innerHeight * 0.4, 40);
+                showFeedback(`Excellent ! ${currentMission.num}/${currentMission.den} ${wordLabel} ${rightLabel} (+${missionPoints} 🐚)`, true);
+
+                nextActionBtn.textContent = currentMissionIndex + 1 < TOTAL_MISSIONS ? "Chapitre suivant 📖" : "Célébrer la grande fête 🏆";
+                nextActionBtn.onclick = () => {
+                    currentMissionIndex++;
+                    if (currentMissionIndex < TOTAL_MISSIONS) {
+                        showStoryInterlude(currentMissionIndex);
+                    } else {
+                        showVictory();
+                    }
+                };
+                nextActionWrap.classList.remove('hidden');
+            } else {
+                missionHadError = true;
+                audio.playError();
+                targetZone.classList.remove('animate-shake');
+                void targetZone.offsetWidth;
+                targetZone.classList.add('animate-shake');
+                showFeedback("Observe bien la taille colorée sous chaque nombre et réessaie !", false);
+            }
+        }
+
+        function showVictory() {
+            gameScreen.classList.add('hidden');
+            storyInterludeScreen.classList.add('hidden');
+            victoryScreen.classList.remove('hidden');
+            document.getElementById('final-score-text').textContent = `${score} pts 🐚`;
+
+            audio.playMissionComplete();
+            spawnConfetti(window.innerWidth * 0.3, window.innerHeight * 0.35, 50);
+            spawnConfetti(window.innerWidth * 0.7, window.innerHeight * 0.35, 50);
+
+            clearInterval(celebrationTimer);
+            celebrationTimer = setInterval(() => {
+                spawnConfetti(
+                    window.innerWidth * (0.2 + Math.random() * 0.6),
+                    window.innerHeight * (0.2 + Math.random() * 0.3),
+                    30
+                );
+            }, 950);
+        }
+
+        // =========================================================================
+        // 9. BOUTONS PRINCIPAUX
+        // =========================================================================
+        document.getElementById('start-btn').addEventListener('click', startIntroCinematic);
+        document.getElementById('skip-intro-btn').addEventListener('click', finishIntroAndStartGame);
+        prevSceneBtn.addEventListener('click', () => {
+            if (currentSceneIdx > 0) loadIntroScene(currentSceneIdx - 1);
+        });
+        nextSceneBtn.addEventListener('click', () => {
+            if (currentSceneIdx + 1 < INTRO_SCENES.length) {
+                loadIntroScene(currentSceneIdx + 1);
+            } else {
+                finishIntroAndStartGame();
+            }
+        });
+        slideDots.forEach(dot => {
+            dot.addEventListener('click', () => {
+                const idx = parseInt(dot.dataset.slide, 10);
+                loadIntroScene(idx);
+            });
+        });
+        document.getElementById('continue-mission-btn').addEventListener('click', () => {
+            interludeActive = false;
+            cancelAnimationFrame(interludeAnimFrame);
+            storyInterludeScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            loadMission();
+        });
+        document.getElementById('restart-btn').addEventListener('click', startGame);
+
+        document.getElementById('mute-btn').addEventListener('click', (e) => {
+            audio.muted = !audio.muted;
+            e.target.textContent = audio.muted ? '🔇' : '🔊';
+        });
+    </script>
+</body>
+</html>
