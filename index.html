@@ -80,6 +80,10 @@
         .btn-3d:active:not(:disabled) {
             transform: translateY(4px);
         }
+        .btn-3d:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
         .btn-green {
             background: linear-gradient(180deg, #34d399 0%, #059669 100%);
             border: 3px solid #ffffff;
@@ -92,7 +96,7 @@
                 box-shadow: 0 7px 0 #065f46, 0 12px 24px rgba(6, 95, 70, 0.28);
             }
         }
-        .btn-green:active {
+        .btn-green:active:not(:disabled) {
             box-shadow: 0 2px 0 #065f46;
         }
         .btn-amber {
@@ -101,13 +105,13 @@
             box-shadow: 0 5px 0 #92400e, 0 8px 18px rgba(146, 64, 14, 0.25);
             color: #ffffff;
         }
-        .btn-amber:active {
+        .btn-amber:active:not(:disabled) {
             box-shadow: 0 2px 0 #92400e;
         }
         /* Jeton draggable : touch-action: none uniquement ici pour ne pas bloquer le scroll global */
         .draggable-token {
             cursor: grab;
-            transition: transform 0.12s ease, box-shadow 0.12s ease;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
             touch-action: none;
         }
         .draggable-token:active {
@@ -120,12 +124,24 @@
             transform: scale(1.12) rotate(-3deg);
             box-shadow: 0 18px 32px rgba(0, 0, 0, 0.28);
         }
+        /* État sélectionné pour le mode alternatif Tap-to-Place */
+        .token-selected {
+            outline: 4px solid #0284c7;
+            outline-offset: 2px;
+            transform: scale(1.07);
+            box-shadow: 0 0 0 6px rgba(2, 132, 199, 0.25);
+        }
         /* Zones de dépôt (Drop Zones) */
         .drop-zone-active {
             transform: scale(1.12);
             border-color: #10b981 !important;
             background-color: #d1fae5 !important;
             box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.35);
+        }
+        .drop-zone-ready {
+            border-color: #0284c7 !important;
+            background-color: #e0f2fe !important;
+            cursor: pointer;
         }
         @keyframes popIn {
             0% { transform: scale(0.82); opacity: 0; }
@@ -545,7 +561,7 @@
     <script>
         /**
          * LA RÈGLE DU GRIOT : MAÎTRE DES FRACTIONS
-         * Aventure narrative en 8 chapitres illustrés + Drag & Drop en deux défis
+         * Aventure narrative en 8 chapitres illustrés + Drag & Drop / Tap-to-Place sécurisé
          */
 
         // =========================================================================
@@ -558,15 +574,17 @@
             }
 
             init() {
-                if (!this.ctx) {
-                    const AudioContext = window.AudioContext || window.webkitAudioContext;
-                    if (AudioContext) {
-                        this.ctx = new AudioContext();
+                try {
+                    if (!this.ctx) {
+                        const AudioContext = window.AudioContext || window.webkitAudioContext;
+                        if (AudioContext) {
+                            this.ctx = new AudioContext();
+                        }
                     }
-                }
-                if (this.ctx && this.ctx.state === 'suspended') {
-                    this.ctx.resume();
-                }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                } catch (_) {}
             }
 
             playBalafon(freq, delay = 0, duration = 0.28) {
@@ -574,28 +592,30 @@
                 this.init();
                 if (!this.ctx) return;
 
-                const now = this.ctx.currentTime + delay;
-                const osc = this.ctx.createOscillator();
-                const overtone = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
+                try {
+                    const now = this.ctx.currentTime + delay;
+                    const osc = this.ctx.createOscillator();
+                    const overtone = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
 
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(freq, now);
-                overtone.type = 'triangle';
-                overtone.frequency.setValueAtTime(freq * 2, now);
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+                    overtone.type = 'triangle';
+                    overtone.frequency.setValueAtTime(freq * 2, now);
 
-                gain.gain.setValueAtTime(0.001, now);
-                gain.gain.linearRampToValueAtTime(0.16, now + 0.015);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(0.16, now + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
-                osc.connect(gain);
-                overtone.connect(gain);
-                gain.connect(this.ctx.destination);
+                    osc.connect(gain);
+                    overtone.connect(gain);
+                    gain.connect(this.ctx.destination);
 
-                osc.start(now);
-                overtone.start(now);
-                osc.stop(now + duration);
-                overtone.stop(now + duration);
+                    osc.start(now);
+                    overtone.start(now);
+                    osc.stop(now + duration);
+                    overtone.stop(now + duration);
+                } catch (_) {}
             }
 
             playStepSuccess() {
@@ -684,18 +704,125 @@
         animateBgCanvas();
 
         // =========================================================================
-        // 2 BIS. SYSTÈME DE GLISSER-DÉPOSER TACTILE & SOURIS (DRAG & DROP)
+        // 2 BIS. SYSTÈME DE GLISSER-DÉPOSER & TAP-TO-PLACE ANTI-BLOCAGE
         // =========================================================================
+        let activeDragCleanup = null;
+        let selectedTokenState = null;
+
+        function clearSelectedToken() {
+            if (selectedTokenState && selectedTokenState.tokenEl) {
+                selectedTokenState.tokenEl.classList.remove('token-selected');
+            }
+            document.querySelectorAll('.drop-zone-ready').forEach(z => {
+                z.classList.remove('drop-zone-ready');
+            });
+            selectedTokenState = null;
+        }
+
+        function resetAllDragStates() {
+            if (typeof activeDragCleanup === 'function') {
+                activeDragCleanup();
+                activeDragCleanup = null;
+            }
+            document.querySelectorAll('.draggable-token.dragging').forEach(el => {
+                el.classList.remove('dragging');
+                el.style.width = '';
+                el.style.height = '';
+                el.style.left = '';
+                el.style.top = '';
+            });
+            document.querySelectorAll('.drop-zone-active').forEach(z => {
+                z.classList.remove('drop-zone-active');
+            });
+        }
+
+        // Nettoyage global si l'utilisateur change d'onglet, ouvre le centre de contrôle iOS ou perd le focus
+        window.addEventListener('blur', resetAllDragStates);
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) resetAllDragStates();
+        });
+
         function makeDraggable(tokenEl, getDropZones, onDropCallback) {
-            let isDragging = false;
+            let activePointerId = null;
             let offsetX = 0;
             let offsetY = 0;
+            let startX = 0;
+            let startY = 0;
+            let hasMoved = false;
             let activeHoveredZone = null;
+
+            const cleanupDrag = (restoreVisual = true) => {
+                if (activePointerId !== null) {
+                    try {
+                        if (tokenEl.hasPointerCapture && tokenEl.hasPointerCapture(activePointerId)) {
+                            tokenEl.releasePointerCapture(activePointerId);
+                        }
+                    } catch (_) {}
+                }
+                activePointerId = null;
+                if (activeDragCleanup === cleanupDrag) {
+                    activeDragCleanup = null;
+                }
+
+                if (restoreVisual) {
+                    tokenEl.classList.remove('dragging');
+                    tokenEl.style.width = '';
+                    tokenEl.style.height = '';
+                    tokenEl.style.left = '';
+                    tokenEl.style.top = '';
+                }
+                if (activeHoveredZone) {
+                    activeHoveredZone.classList.remove('drop-zone-active');
+                }
+            };
+
+            const selectForTapToPlace = () => {
+                if (tokenEl.dataset.locked === 'true') return;
+                const alreadySelected = selectedTokenState && selectedTokenState.tokenEl === tokenEl;
+                clearSelectedToken();
+                if (!alreadySelected) {
+                    tokenEl.classList.add('token-selected');
+                    const zones = getDropZones();
+                    zones.forEach(z => z.classList.add('drop-zone-ready'));
+                    selectedTokenState = { tokenEl, getDropZones, onDropCallback };
+                    audio.playBalafon(659.25, 0, 0.12);
+                }
+            };
+
+            // Liaison directe des zones de dépôt pour le mode alternatif Tap-to-Place
+            getDropZones().forEach(zone => {
+                zone.onclick = (e) => {
+                    e.stopPropagation();
+                    if (!selectedTokenState) return;
+                    if (selectedTokenState.tokenEl.dataset.locked === 'true') {
+                        clearSelectedToken();
+                        return;
+                    }
+                    const currentZones = selectedTokenState.getDropZones();
+                    if (currentZones.includes(zone)) {
+                        const { tokenEl: chosenToken, onDropCallback: cb } = selectedTokenState;
+                        clearSelectedToken();
+                        cb(zone, chosenToken);
+                    }
+                };
+            });
 
             const onPointerDown = (e) => {
                 if (tokenEl.dataset.locked === 'true') return;
+                // Ignorer le clic droit ou tout second contact multi-touch
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                if (activePointerId !== null) return;
+
                 e.preventDefault();
+                e.stopPropagation();
+                resetAllDragStates();
                 audio.init();
+
+                activePointerId = e.pointerId;
+                activeDragCleanup = cleanupDrag;
+                startX = e.clientX;
+                startY = e.clientY;
+                hasMoved = false;
 
                 const rect = tokenEl.getBoundingClientRect();
                 offsetX = e.clientX - rect.left;
@@ -707,13 +834,19 @@
                 tokenEl.style.top = `${rect.top}px`;
                 tokenEl.classList.add('dragging');
 
-                isDragging = true;
-                tokenEl.setPointerCapture(e.pointerId);
+                try {
+                    tokenEl.setPointerCapture(e.pointerId);
+                } catch (_) {}
             };
 
             const onPointerMove = (e) => {
-                if (!isDragging) return;
+                if (e.pointerId !== activePointerId) return;
                 e.preventDefault();
+
+                if (!hasMoved && Math.hypot(e.clientX - startX, e.clientY - startY) > 6) {
+                    hasMoved = true;
+                    clearSelectedToken();
+                }
 
                 const newLeft = e.clientX - offsetX;
                 const newTop = e.clientY - offsetY;
@@ -722,15 +855,22 @@
 
                 const zones = getDropZones();
                 let closestZone = null;
-                let minDistance = 75;
+                let minDistance = 100;
 
                 zones.forEach((zone) => {
                     zone.classList.remove('drop-zone-active');
                     const zRect = zone.getBoundingClientRect();
+                    // Détection élargie par chevauchement de rectangle ou distance au centre
+                    const insideBounds =
+                        e.clientX >= zRect.left - 22 &&
+                        e.clientX <= zRect.right + 22 &&
+                        e.clientY >= zRect.top - 22 &&
+                        e.clientY <= zRect.bottom + 22;
                     const zCenterX = zRect.left + zRect.width / 2;
                     const zCenterY = zRect.top + zRect.height / 2;
                     const dist = Math.hypot(e.clientX - zCenterX, e.clientY - zCenterY);
-                    if (dist < minDistance) {
+
+                    if ((insideBounds || dist < minDistance) && dist < minDistance) {
                         minDistance = dist;
                         closestZone = zone;
                     }
@@ -743,30 +883,39 @@
             };
 
             const onPointerUp = (e) => {
-                if (!isDragging) return;
-                isDragging = false;
-                try {
-                    tokenEl.releasePointerCapture(e.pointerId);
-                } catch (_) {}
+                if (e.pointerId !== activePointerId) return;
+                const target = activeHoveredZone;
+                const didDrag = hasMoved;
+                activeHoveredZone = null;
+                cleanupDrag(true);
 
-                tokenEl.classList.remove('dragging');
-                tokenEl.style.width = '';
-                tokenEl.style.height = '';
-                tokenEl.style.left = '';
-                tokenEl.style.top = '';
-
-                if (activeHoveredZone) {
-                    activeHoveredZone.classList.remove('drop-zone-active');
-                    const target = activeHoveredZone;
-                    activeHoveredZone = null;
+                if (target) {
+                    clearSelectedToken();
                     onDropCallback(target, tokenEl);
+                } else if (!didDrag) {
+                    // Simple appui sur le jeton : active le mode Tap-to-Place
+                    selectForTapToPlace();
+                } else {
+                    // Lâché dans le vide : retour visuel doux + rappel clair sans jamais bloquer le jeu
+                    tokenEl.classList.remove('animate-shake');
+                    void tokenEl.offsetWidth;
+                    tokenEl.classList.add('animate-shake');
+                    showFeedback("Glisse le jeton jusque sur une case « ? » (ou touche-le puis touche la case « ? ») !", false);
+                }
+            };
+
+            const onPointerCancel = (e) => {
+                if (activePointerId === null || e.pointerId === activePointerId) {
+                    activeHoveredZone = null;
+                    cleanupDrag(true);
                 }
             };
 
             tokenEl.onpointerdown = onPointerDown;
             tokenEl.onpointermove = onPointerMove;
             tokenEl.onpointerup = onPointerUp;
-            tokenEl.onpointercancel = onPointerUp;
+            tokenEl.onpointercancel = onPointerCancel;
+            tokenEl.onlostpointercapture = onPointerCancel;
         }
 
         // =========================================================================
@@ -777,6 +926,7 @@
         let currentMission = null;
         let score = 0;
         let missionHadError = false;
+        let stepCompleted = false;
         let usedMissionKeys = new Set();
 
         const CHAPTER_SCENARIOS = [
@@ -966,14 +1116,12 @@
             c.fillStyle = palette[0];
             c.fillRect(x, y, w, h);
 
-            // Bandes tissées géométriques façon pagne Kita / Ankara
             const stripeH = 7;
             for (let row = 0; row < Math.ceil(h / stripeH); row++) {
                 const sy = y + row * stripeH;
                 c.fillStyle = palette[(row + 1) % palette.length];
                 c.fillRect(x, sy, w, 3);
 
-                // Petits motifs losanges / barres verticales
                 c.fillStyle = palette[(row + 2) % palette.length];
                 for (let sx = x + (row % 2) * 6; sx < x + w; sx += 12) {
                     c.fillRect(sx, sy + 1, 5, 5);
@@ -987,7 +1135,6 @@
             const bounce = Math.sin(now * 0.0045 + phase) * 3;
             const headTilt = Math.sin(now * 0.003 + phase) * 0.055;
             const armWave = Math.sin(now * 0.0055 + phase) * 0.22;
-            // Clignement périodique naturel des yeux
             const blinkCycle = (now * 0.001 + phase) % 4.2;
             const isBlinking = blinkCycle > 4.02;
 
@@ -1032,7 +1179,6 @@
 
             // Torse / Vêtement inspiré de l'illustration
             if (role === 'griot') {
-                // Grand boubou bleu royal ample
                 c.fillStyle = '#2563eb';
                 c.strokeStyle = '#1e3a8a';
                 c.lineWidth = 2.4;
@@ -1045,7 +1191,6 @@
                 c.fill();
                 c.stroke();
 
-                // Broderies dorées sur le plastron et le bas du boubou
                 c.fillStyle = '#facc15';
                 c.strokeStyle = '#b45309';
                 c.lineWidth = 1.6;
@@ -1060,7 +1205,6 @@
                 c.fill();
                 c.stroke();
 
-                // Liseré doré en bas
                 c.strokeStyle = '#fde047';
                 c.lineWidth = 2;
                 c.beginPath();
@@ -1068,7 +1212,6 @@
                 c.lineTo(20, 17);
                 c.stroke();
             } else if (role === 'aya') {
-                // Jupe violette + haut Kente orange, jaune et rouge
                 c.fillStyle = '#6d28d9';
                 c.fillRect(-15, 11, 30, 11);
                 drawKentePattern(c, -16, -14, 32, 27, ['#f97316', '#facc15', '#dc2626', '#16a34a']);
@@ -1078,11 +1221,9 @@
                 c.roundRect(-16, -14, 32, 27, 9);
                 c.stroke();
             } else if (role === 'koffi') {
-                // Pantalon bleu + chemise Kente verte, jaune et rouge
                 c.fillStyle = '#1e3a8a';
                 c.fillRect(-14, 12, 28, 10);
                 drawKentePattern(c, -16, -14, 32, 27, ['#16a34a', '#facc15', '#ef4444', '#15803d']);
-                // Col V jaune
                 c.fillStyle = '#facc15';
                 c.beginPath();
                 c.moveTo(-6, -14);
@@ -1096,7 +1237,6 @@
                 c.roundRect(-16, -14, 32, 27, 9);
                 c.stroke();
             } else {
-                // Habitants d'Abidjan en tenue festive
                 drawKentePattern(c, -17, -14, 34, 34, ['#ea580c', '#fde047', '#0284c7']);
                 c.strokeStyle = '#451a03';
                 c.lineWidth = 2.2;
@@ -1147,7 +1287,6 @@
                     c.save();
                     c.translate(side * 15, -4);
                     c.rotate(side * 0.15 + beadSwing * 0.04);
-                    // Tresse noire
                     c.strokeStyle = '#1e1b4b';
                     c.lineWidth = 4.5;
                     c.lineCap = 'round';
@@ -1155,7 +1294,6 @@
                     c.moveTo(0, 0);
                     c.quadraticCurveTo(side * 4, 11, side * 2, 22);
                     c.stroke();
-                    // Perles multicolores au bout de la tresse
                     beadColors.forEach((bCol, bIdx) => {
                         c.fillStyle = bCol;
                         c.beginPath();
@@ -1184,11 +1322,9 @@
 
             // Coiffures et chapeaux détaillés
             if (role === 'griot') {
-                // Favoris gris
                 c.fillStyle = '#cbd5e1';
                 c.fillRect(-16, -6, 3.5, 8);
                 c.fillRect(12.5, -6, 3.5, 8);
-                // Chapeau Kufi doré brodé
                 c.fillStyle = '#e0a938';
                 c.strokeStyle = '#78350f';
                 c.lineWidth = 2.2;
@@ -1199,7 +1335,6 @@
                 c.closePath();
                 c.fill();
                 c.stroke();
-                // Zigzag brodé sur le chapeau
                 c.strokeStyle = '#92400e';
                 c.lineWidth = 1.6;
                 c.beginPath();
@@ -1210,7 +1345,6 @@
                 c.lineTo(13, -12);
                 c.stroke();
 
-                // Barbe et moustache blanches du Griot
                 c.fillStyle = '#e2e8f0';
                 c.strokeStyle = '#64748b';
                 c.lineWidth = 1.4;
@@ -1219,12 +1353,10 @@
                 c.fill();
                 c.stroke();
             } else if (role === 'aya') {
-                // Cheveux tressés sur le crâne + chouchous colorés
                 c.fillStyle = '#1e1b4b';
                 c.beginPath();
                 c.arc(0, -5, 16.5, Math.PI, 0);
                 c.fill();
-                // Raies des nattes
                 c.strokeStyle = '#7c4620';
                 c.lineWidth = 1.3;
                 [-7, 0, 7].forEach(rx => {
@@ -1233,7 +1365,6 @@
                     c.lineTo(rx * 1.1, -9);
                     c.stroke();
                 });
-                // Élastiques colorés en haut des tresses
                 c.fillStyle = '#facc15';
                 c.beginPath();
                 c.arc(-13, -10, 3.2, 0, Math.PI * 2);
@@ -1241,7 +1372,6 @@
                 c.arc(13, -10, 3.2, 0, Math.PI * 2);
                 c.fill();
             } else if (role === 'koffi') {
-                // Coupe courte afro texturée de Koffi
                 c.fillStyle = '#1e1b4b';
                 c.beginPath();
                 c.arc(0, -6, 16.8, Math.PI * 0.95, Math.PI * 0.05);
@@ -1252,7 +1382,6 @@
                     c.fill();
                 }
             } else {
-                // Foulard / chapeau festif pour les personnages secondaires
                 c.fillStyle = '#facc15';
                 c.strokeStyle = '#92400e';
                 c.lineWidth = 2;
@@ -1296,7 +1425,6 @@
                 c.arc(6.4, -1.3, 2.2, 0, Math.PI * 2);
                 c.fill();
 
-                // Éclat blanc dans les yeux
                 c.fillStyle = '#ffffff';
                 c.beginPath();
                 c.arc(-4.8, -2.3, 0.9, 0, Math.PI * 2);
@@ -1387,8 +1515,6 @@
 
         function drawEnvironmentScene(c, w, h, envType, now) {
             const isNight = envType === 'festival';
-
-            // Adapter l'échelle des personnages sur petits écrans
             const charScale = h < 180 ? 0.72 : 1;
 
             // 1. Ciel urbain
@@ -1617,6 +1743,7 @@
         let introAnimFrame = null;
 
         function startIntroCinematic() {
+            resetAllDragStates();
             audio.init();
             audio.playBalafon(523.25);
 
@@ -1711,6 +1838,8 @@
         }
 
         function showStoryInterlude(missionIdx) {
+            resetAllDragStates();
+            clearSelectedToken();
             const chapter = CHAPTER_SCENARIOS[missionIdx % CHAPTER_SCENARIOS.length];
             gameScreen.classList.add('hidden');
             storyInterludeScreen.classList.remove('hidden');
@@ -1794,6 +1923,8 @@
         }
 
         function startGame() {
+            resetAllDragStates();
+            clearSelectedToken();
             clearInterval(celebrationTimer);
             interludeActive = false;
             cancelAnimationFrame(interludeAnimFrame);
@@ -1802,6 +1933,7 @@
 
             currentMissionIndex = 0;
             score = 0;
+            stepCompleted = false;
             usedMissionKeys.clear();
             liveScoreEl.textContent = '0';
             updateMissionDots(0);
@@ -1819,8 +1951,11 @@
         // DÉFI 1 : PLACER LA FRACTION SUR LA RÈGLE GRADUÉE
         // -------------------------------------------------------------------------
         function loadMission() {
+            resetAllDragStates();
+            clearSelectedToken();
             currentMission = generateMission();
             missionHadError = false;
+            stepCompleted = false;
 
             const chapter = CHAPTER_SCENARIOS[currentMissionIndex % CHAPTER_SCENARIOS.length];
             document.getElementById('mission-context-avatar').textContent = chapter.avatar;
@@ -1829,11 +1964,12 @@
 
             missionStepBadge.textContent = `Mission ${currentMissionIndex + 1}/${TOTAL_MISSIONS} • Défi 1/2 : La Règle`;
             missionStepBadge.className = "bg-amber-100 border-2 border-amber-400 text-amber-950 font-extrabold text-[11px] sm:text-sm uppercase tracking-wider px-3 py-0.5 sm:px-4 sm:py-1 rounded-full mb-1.5 sm:mb-2";
-            missionInstruction.innerHTML = `Glisse la fraction <span class="text-amber-600 underline mx-1">${currentMission.num}/${currentMission.den}</span> sur la bonne case de la règle !`;
+            missionInstruction.innerHTML = `Glisse (ou touche) la fraction <span class="text-amber-600 underline mx-1">${currentMission.num}/${currentMission.den}</span> puis place-la sur la règle !`;
 
             challenge1Area.classList.remove('hidden');
             challenge2Area.classList.add('hidden');
             nextActionWrap.classList.add('hidden');
+            nextActionBtn.disabled = false;
             hideFeedback();
 
             fractionSourceSlot.innerHTML = '';
@@ -1901,11 +2037,14 @@
         }
 
         function handleRulerDrop(zone, tokenEl) {
+            if (stepCompleted || tokenEl.dataset.locked === 'true') return;
             const droppedStep = parseInt(zone.dataset.step, 10);
 
             if (droppedStep === currentMission.num) {
+                stepCompleted = true;
                 tokenEl.dataset.locked = 'true';
                 tokenEl.classList.remove('animate-float-frac');
+                clearSelectedToken();
 
                 document.querySelectorAll('.ruler-seg').forEach((seg, idx) => {
                     if (idx < droppedStep) {
@@ -1923,8 +2062,13 @@
                 audio.playStepSuccess();
                 showFeedback(`Bravo ! ${currentMission.num}/${currentMission.den} = ${currentMission.num} part${currentMission.num > 1 ? 's' : ''} sur la règle !`, true);
 
+                nextActionBtn.disabled = false;
                 nextActionBtn.textContent = "Défi suivant (Comparer < = >) ➡️";
-                nextActionBtn.onclick = startChallenge2;
+                nextActionBtn.onclick = () => {
+                    if (nextActionBtn.disabled) return;
+                    nextActionBtn.disabled = true;
+                    startChallenge2();
+                };
                 nextActionWrap.classList.remove('hidden');
             } else {
                 missionHadError = true;
@@ -1940,8 +2084,12 @@
         // DÉFI 2 : COMPARER AVEC < , = OU > PAR DRAG & DROP
         // -------------------------------------------------------------------------
         function startChallenge2() {
+            resetAllDragStates();
+            clearSelectedToken();
+            stepCompleted = false;
             hideFeedback();
             nextActionWrap.classList.add('hidden');
+            nextActionBtn.disabled = false;
             challenge1Area.classList.add('hidden');
             challenge2Area.classList.remove('hidden');
 
@@ -1952,7 +2100,7 @@
                 ? `${currentMission.compareRightNum}`
                 : `${currentMission.compareRightNum}/${currentMission.compareRightDen}`;
 
-            missionInstruction.innerHTML = `Compare <span class="text-amber-600">${currentMission.num}/${currentMission.den}</span> et <span class="text-sky-700">${rightLabel}</span> : glisse <strong>&lt;</strong>, <strong>=</strong> ou <strong>&gt;</strong> !`;
+            missionInstruction.innerHTML = `Compare <span class="text-amber-600">${currentMission.num}/${currentMission.den}</span> et <span class="text-sky-700">${rightLabel}</span> : glisse (ou touche) <strong>&lt;</strong>, <strong>=</strong> ou <strong>&gt;</strong> !`;
 
             document.getElementById('compare-left-display').innerHTML = createFractionHTML(currentMission.num, currentMission.den);
             renderMiniBar('compare-left-bar', currentMission.num, currentMission.den, currentMission.rulerUnits);
@@ -1995,9 +2143,12 @@
         }
 
         function handleOperatorDrop(targetZone, draggedOpToken) {
+            if (stepCompleted || draggedOpToken.dataset.locked === 'true') return;
             const chosenOp = draggedOpToken.dataset.op;
 
             if (chosenOp === currentMission.expectedOp) {
+                stepCompleted = true;
+                clearSelectedToken();
                 document.querySelectorAll('.operator-token').forEach(t => {
                     t.dataset.locked = 'true';
                     if (t !== draggedOpToken) t.style.opacity = '0.35';
@@ -2020,8 +2171,11 @@
                 spawnConfetti(window.innerWidth / 2, window.innerHeight * 0.4, 40);
                 showFeedback(`Excellent ! ${currentMission.num}/${currentMission.den} ${wordLabel} ${rightLabel} (+${missionPoints} 🐚)`, true);
 
+                nextActionBtn.disabled = false;
                 nextActionBtn.textContent = currentMissionIndex + 1 < TOTAL_MISSIONS ? "Chapitre suivant 📖" : "Célébrer la grande fête 🏆";
                 nextActionBtn.onclick = () => {
+                    if (nextActionBtn.disabled) return;
+                    nextActionBtn.disabled = true;
                     currentMissionIndex++;
                     if (currentMissionIndex < TOTAL_MISSIONS) {
                         showStoryInterlude(currentMissionIndex);
@@ -2041,6 +2195,8 @@
         }
 
         function showVictory() {
+            resetAllDragStates();
+            clearSelectedToken();
             gameScreen.classList.add('hidden');
             storyInterludeScreen.classList.add('hidden');
             victoryScreen.classList.remove('hidden');
