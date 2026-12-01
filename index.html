@@ -25,6 +25,10 @@
             -webkit-overflow-scrolling: touch;
             touch-action: pan-y;
             color: #451a03;
+            transition: background 0.4s ease;
+        }
+        body.theme-bf {
+            background: linear-gradient(180deg, #fef2f2 0%, #fef3c7 52%, #dcfce7 100%);
         }
         body {
             display: flex;
@@ -48,20 +52,32 @@
         .title-font {
             font-family: 'Fredoka', sans-serif;
         }
-        /* Frise Kente décorative */
-        .kente-bar {
+        /* Frise supérieure culturelle dynamique (Kente CI / Faso Dan Fani BF) */
+        .top-cultural-bar {
             position: fixed;
             top: 0;
             left: 0;
             right: 0;
-            height: calc(8px + env(safe-area-inset-top, 0px));
+            height: calc(9px + env(safe-area-inset-top, 0px));
             z-index: 40;
+            transition: background 0.35s ease;
+        }
+        .bar-ci {
             background: repeating-linear-gradient(
                 90deg,
                 #f59e0b 0px, #f59e0b 20px,
                 #10b981 20px, #10b981 40px,
                 #ef4444 40px, #ef4444 60px,
                 #1e1b4b 60px, #1e1b4b 80px
+            );
+        }
+        .bar-bf {
+            background: repeating-linear-gradient(
+                90deg,
+                #ef4444 0px, #ef4444 24px,
+                #facc15 24px, #facc15 34px,
+                #16a34a 34px, #16a34a 58px,
+                #111827 58px, #111827 72px
             );
         }
         #bg-canvas {
@@ -108,7 +124,16 @@
         .btn-amber:active:not(:disabled) {
             box-shadow: 0 2px 0 #92400e;
         }
-        /* Jeton draggable : touch-action: none uniquement ici pour ne pas bloquer le scroll global */
+        /* Cartes de sélection de pays */
+        .country-card {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            touch-action: manipulation;
+        }
+        .country-card.selected {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 8px 20px rgba(217, 119, 6, 0.28);
+        }
+        /* Jeton draggable */
         .draggable-token {
             cursor: grab;
             transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
@@ -124,14 +149,13 @@
             transform: scale(1.12) rotate(-3deg);
             box-shadow: 0 18px 32px rgba(0, 0, 0, 0.28);
         }
-        /* État sélectionné pour le mode alternatif Tap-to-Place */
         .token-selected {
             outline: 4px solid #0284c7;
             outline-offset: 2px;
             transform: scale(1.07);
             box-shadow: 0 0 0 6px rgba(2, 132, 199, 0.25);
         }
-        /* Zones de dépôt (Drop Zones) */
+        /* Zones de dépôt */
         .drop-zone-active {
             transform: scale(1.12);
             border-color: #10b981 !important;
@@ -195,17 +219,18 @@
 </head>
 <body>
 
-    <!-- Bordure Kente en haut -->
-    <div class="kente-bar"></div>
+    <!-- Bordure culturelle supérieure (Kente CI / Faso Dan Fani BF) -->
+    <div id="top-cultural-bar" class="top-cultural-bar bar-ci"></div>
 
-    <!-- Décor savane doux + confettis -->
+    <!-- Décor doux + confettis -->
     <canvas id="bg-canvas"></canvas>
 
     <!-- ============================================================== -->
-    <!-- ÉCRAN 1 : ACCUEIL                                              -->
+    <!-- ÉCRAN 1 : ACCUEIL & CHOIX DU PAYS DE RÉSIDENCE                 -->
     <!-- ============================================================== -->
-    <main id="start-screen" class="relative z-10 flex flex-col items-center justify-center text-center max-w-md w-full my-auto py-2 animate-pop">
-        <div class="w-32 h-32 sm:w-44 sm:h-44 mb-2 sm:mb-3 drop-shadow-xl">
+    <main id="start-screen" class="relative z-10 flex flex-col items-center justify-center text-center max-w-lg w-full my-auto py-1 animate-pop">
+        <!-- Médaillon dynamique du Griot (s'adapte entre Côte d'Ivoire et Burkina Faso) -->
+        <div class="w-28 h-28 sm:w-40 sm:h-40 mb-1.5 sm:mb-2 drop-shadow-xl">
             <svg viewBox="0 0 180 180" class="w-full h-full">
                 <defs>
                     <linearGradient id="skyRing" x1="0" y1="0" x2="0" y2="1">
@@ -213,9 +238,14 @@
                         <stop offset="65%" stop-color="#bae6fd"/>
                         <stop offset="100%" stop-color="#fde68a"/>
                     </linearGradient>
-                    <linearGradient id="boubouGrad" x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id="boubouGradCI" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stop-color="#3b82f6"/>
                         <stop offset="100%" stop-color="#1d4ed8"/>
+                    </linearGradient>
+                    <linearGradient id="boubouGradBF" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#dc2626"/>
+                        <stop offset="50%" stop-color="#b91c1c"/>
+                        <stop offset="100%" stop-color="#15803d"/>
                     </linearGradient>
                     <linearGradient id="kufiGrad" x1="0" y1="0" x2="1" y2="1">
                         <stop offset="0%" stop-color="#f59e0b"/>
@@ -223,15 +253,21 @@
                     </linearGradient>
                 </defs>
                 <!-- Médaillon décoratif -->
-                <circle cx="90" cy="90" r="83" fill="url(#skyRing)" stroke="#f59e0b" stroke-width="5"/>
+                <circle id="hero-ring-circle" cx="90" cy="90" r="83" fill="url(#skyRing)" stroke="#f59e0b" stroke-width="5"/>
                 <!-- Étoiles scintillantes -->
                 <path d="M32 45 L34 50 L39 52 L34 54 L32 59 L30 54 L25 52 L30 50 Z" fill="#f59e0b"/>
                 <path d="M148 48 L150 52 L154 54 L150 56 L148 60 L146 56 L142 54 L146 52 Z" fill="#10b981"/>
                 <circle cx="142" cy="34" r="3" fill="#ec4899"/>
 
                 <g class="svg-hero-bob">
-                    <!-- Boubou bleu royal ample -->
-                    <path d="M34 156 Q40 106 90 106 Q140 106 146 156 Z" fill="url(#boubouGrad)" stroke="#1e3a8a" stroke-width="2.5"/>
+                    <!-- Boubou (Bleu Royal CI / Faso Dan Fani Rouge-Vert BF) -->
+                    <path id="hero-boubou-path" d="M34 156 Q40 106 90 106 Q140 106 146 156 Z" fill="url(#boubouGradCI)" stroke="#1e3a8a" stroke-width="2.5"/>
+                    <!-- Rayures tissées Faso Dan Fani (visibles en mode Burkina Faso) -->
+                    <g id="hero-bf-stripes" class="hidden">
+                        <path d="M44 134 L136 134" stroke="#facc15" stroke-width="3" stroke-dasharray="6 4"/>
+                        <path d="M38 145 L142 145" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="8 4"/>
+                        <path d="M52 122 L128 122" stroke="#16a34a" stroke-width="3"/>
+                    </g>
                     <!-- Plastron brodé doré -->
                     <path d="M68 107 L90 144 L112 107 L102 107 L90 128 L78 107 Z" fill="#facc15" stroke="#b45309" stroke-width="2"/>
                     <path d="M84 108 L90 119 L96 108" fill="none" stroke="#b45309" stroke-width="2"/>
@@ -259,47 +295,92 @@
                     </g>
                     <!-- Nez -->
                     <path d="M87 82 Q90 88 94 84" stroke="#451a03" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-                    <!-- Barbe et moustache blanches soignées + grand sourire -->
+                    <!-- Barbe et moustache blanches -->
                     <path d="M68 92 Q70 112 90 113 Q110 112 112 92 Q104 98 90 98 Q76 98 68 92 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="1.8"/>
                     <path d="M77 92 Q90 88 103 92" stroke="#cbd5e1" stroke-width="3.5" stroke-linecap="round" fill="none"/>
                     <path d="M79 94 Q90 105 101 94 Z" fill="#ffffff" stroke="#451a03" stroke-width="1.5"/>
 
-                    <!-- Chapeau Kufi doré brodé -->
-                    <path d="M61 58 Q64 31 90 30 Q116 31 119 58 Z" fill="url(#kufiGrad)" stroke="#78350f" stroke-width="2.5"/>
-                    <path d="M62 52 L71 45 L80 52 L89 45 L98 52 L107 45 L117 52" fill="none" stroke="#92400e" stroke-width="2.2" stroke-linejoin="round"/>
-                    <rect x="61" y="54" width="58" height="6" rx="2" fill="#facc15" stroke="#78350f" stroke-width="1.8"/>
+                    <!-- Chapeau Kufi doré (Côte d'Ivoire) -->
+                    <g id="hero-hat-ci">
+                        <path d="M61 58 Q64 31 90 30 Q116 31 119 58 Z" fill="url(#kufiGrad)" stroke="#78350f" stroke-width="2.5"/>
+                        <path d="M62 52 L71 45 L80 52 L89 45 L98 52 L107 45 L117 52" fill="none" stroke="#92400e" stroke-width="2.2" stroke-linejoin="round"/>
+                        <rect x="61" y="54" width="58" height="6" rx="2" fill="#facc15" stroke="#78350f" stroke-width="1.8"/>
+                    </g>
+
+                    <!-- Chapeau de Saponé traditionnel (Burkina Faso) -->
+                    <g id="hero-hat-bf" class="hidden">
+                        <ellipse cx="90" cy="55" rx="46" ry="9" fill="#fde047" stroke="#92400e" stroke-width="2.2"/>
+                        <path d="M47 54 L90 22 L133 54 Z" fill="#facc15" stroke="#92400e" stroke-width="2.4" stroke-linejoin="round"/>
+                        <path d="M63 43 L117 43" stroke="#dc2626" stroke-width="3"/>
+                        <path d="M73 35 L107 35" stroke="#16a34a" stroke-width="3"/>
+                        <!-- Pompon / Étoile au sommet -->
+                        <circle cx="90" cy="21" r="4.5" fill="#dc2626" stroke="#78350f" stroke-width="1.5"/>
+                    </g>
 
                     <!-- Règle Magique inclinée tenue par le Griot -->
                     <g class="svg-hero-arm">
                         <g transform="rotate(-11 90 132)">
                             <rect x="28" y="122" width="124" height="23" rx="6" fill="#fbbf24" stroke="#78350f" stroke-width="2.5"/>
-                            <!-- Graduations -->
                             <line x1="45" y1="122" x2="45" y2="129" stroke="#78350f" stroke-width="2"/>
                             <line x1="62" y1="122" x2="62" y2="133" stroke="#78350f" stroke-width="2.5"/>
                             <line x1="79" y1="122" x2="79" y2="129" stroke="#78350f" stroke-width="2"/>
                             <line x1="96" y1="122" x2="96" y2="133" stroke="#78350f" stroke-width="2.5"/>
                             <line x1="113" y1="122" x2="113" y2="129" stroke="#78350f" stroke-width="2"/>
                             <line x1="130" y1="122" x2="130" y2="133" stroke="#78350f" stroke-width="2.5"/>
-                            <!-- Pastilles fractions -->
                             <circle cx="62" cy="135" r="6.5" fill="#9333ea"/>
                             <circle cx="96" cy="135" r="6.5" fill="#10b981"/>
                             <circle cx="130" cy="135" r="6.5" fill="#f97316"/>
                         </g>
-                        <!-- Main du Griot posée sur la règle -->
                         <ellipse cx="122" cy="120" rx="9" ry="6" fill="#8d5524" stroke="#451a03" stroke-width="2"/>
                     </g>
                 </g>
             </svg>
         </div>
 
-        <h1 class="title-font text-2xl sm:text-5xl font-bold text-amber-950 mb-1.5 sm:mb-2 leading-tight">
+        <h1 id="home-title" class="title-font text-2xl sm:text-5xl font-bold text-amber-950 mb-1 leading-tight">
             La Règle du Griot
         </h1>
-        <p class="text-amber-900 font-bold text-sm sm:text-lg mb-5 sm:mb-7 max-w-xs px-2">
+        <p id="home-subtitle" class="text-amber-900 font-bold text-xs sm:text-base mb-3 sm:mb-4 max-w-md px-2 leading-snug">
             Suis Aya et Koffi à travers les communes d'Abidjan, d'Adjamé jusqu'au Plateau, et maîtrise les fractions avec la Règle Magique !
         </p>
 
-        <button id="start-btn" class="btn-3d btn-green title-font text-2xl sm:text-4xl font-bold px-11 py-3.5 sm:px-14 sm:py-5 rounded-full tracking-wider cursor-pointer">
+        <!-- SÉLECTEUR DE PAYS DE RÉSIDENCE -->
+        <div class="w-full max-w-md bg-white/90 border-3 border-amber-400 rounded-2xl p-2.5 sm:p-3.5 mb-3.5 sm:mb-5 shadow-md">
+            <p class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-amber-800 mb-2">
+                🌍 Choisis ton pays de résidence :
+            </p>
+            <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+                <!-- Option Côte d'Ivoire -->
+                <button type="button" id="select-ci-btn" data-country="ci" class="country-card selected relative flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-xl border-3 border-orange-500 bg-orange-50 cursor-pointer">
+                    <span class="country-check absolute top-1.5 right-1.5 bg-emerald-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">✓</span>
+                    <!-- Drapeau Côte d'Ivoire SVG -->
+                    <div class="w-11 h-7 sm:w-14 sm:h-9 rounded-md overflow-hidden border border-amber-900/30 shadow-sm mb-1.5 flex">
+                        <div class="w-1/3 h-full bg-[#f97316]"></div>
+                        <div class="w-1/3 h-full bg-white"></div>
+                        <div class="w-1/3 h-full bg-[#16a34a]"></div>
+                    </div>
+                    <span class="title-font font-bold text-sm sm:text-base text-amber-950 leading-tight">Côte d'Ivoire</span>
+                    <span class="text-[10px] sm:text-xs font-extrabold text-orange-700 mt-0.5">Abidjan • Aya & Koffi</span>
+                </button>
+
+                <!-- Option Burkina Faso -->
+                <button type="button" id="select-bf-btn" data-country="bf" class="country-card relative flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-xl border-2 border-amber-300 bg-white/80 hover:bg-amber-50 cursor-pointer">
+                    <span class="country-check hidden absolute top-1.5 right-1.5 bg-emerald-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">✓</span>
+                    <!-- Drapeau Burkina Faso SVG -->
+                    <div class="relative w-11 h-7 sm:w-14 sm:h-9 rounded-md overflow-hidden border border-amber-900/30 shadow-sm mb-1.5 flex flex-col">
+                        <div class="w-full h-1/2 bg-[#ef4444]"></div>
+                        <div class="w-full h-1/2 bg-[#16a34a]"></div>
+                        <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 sm:w-4 sm:h-4 absolute inset-0 m-auto text-[#facc15] fill-current">
+                            <polygon points="12,2 15,9 22,9 16.5,14 18.5,21 12,17 5.5,21 7.5,14 2,9 9,9"/>
+                        </svg>
+                    </div>
+                    <span class="title-font font-bold text-sm sm:text-base text-amber-950 leading-tight">Burkina Faso</span>
+                    <span class="text-[10px] sm:text-xs font-extrabold text-red-700 mt-0.5">Ouaga • Wendyam & Sidiki</span>
+                </button>
+            </div>
+        </div>
+
+        <button id="start-btn" class="btn-3d btn-green title-font text-2xl sm:text-4xl font-bold px-11 py-3 sm:px-14 sm:py-4 rounded-full tracking-wider cursor-pointer">
             JOUER
         </button>
     </main>
@@ -329,7 +410,7 @@
                     </span>
                 </div>
                 <p id="cinematic-dialogue" class="title-font text-base sm:text-2xl font-bold text-amber-950 min-h-[3.2rem] sm:min-h-[3.8rem] flex items-center justify-center px-1 leading-snug">
-                    « Bienvenue à Abidjan ! Entre la lagune Ébrié et les tours du Plateau, Aya et Koffi préparent le grand festival de la ville ! »
+                    « Bienvenue ! »
                 </p>
 
                 <div id="slide-dots" class="flex items-center gap-2.5 my-2 sm:my-3">
@@ -355,31 +436,25 @@
     <!-- ============================================================== -->
     <section id="story-interlude-screen" class="hidden relative z-10 w-full max-w-2xl flex flex-col items-center justify-center text-center my-auto animate-pop">
         <div class="w-full bg-white/95 border-4 border-amber-400 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden">
-            <!-- En-tête du chapitre -->
             <div class="bg-amber-100 border-b-2 border-amber-300 px-3 py-1.5 sm:px-4 sm:py-2.5 flex items-center justify-between gap-2">
                 <span id="interlude-chapter-badge" class="bg-amber-600 text-white text-[11px] sm:text-sm font-extrabold uppercase tracking-wider px-2.5 py-0.5 sm:px-3.5 sm:py-1 rounded-full truncate">
-                    Chapitre 2 • Le Grand Marché
+                    Chapitre 2
                 </span>
                 <span id="interlude-location-tag" class="text-[11px] sm:text-sm font-extrabold text-amber-900 shrink-0">
-                    📍 Treichville
+                    📍 Quartier
                 </span>
             </div>
 
-            <!-- Scène illustrée et animée en direct avec les personnages dans leur décor -->
             <div class="relative w-full h-36 sm:h-64 bg-sky-100">
                 <canvas id="interlude-canvas" class="w-full h-full block"></canvas>
             </div>
 
-            <!-- Boîte de dialogue théâtrale -->
             <div class="p-3 sm:p-6 bg-amber-50 border-t-4 border-amber-300 flex flex-col items-center">
                 <h3 id="interlude-title" class="title-font text-lg sm:text-3xl font-bold text-amber-950 mb-2 sm:mb-3 leading-tight">
-                    Les Étoffes du Grand Marché
+                    Titre du chapitre
                 </h3>
 
-                <!-- Répliques des personnages -->
-                <div id="interlude-dialogues-box" class="w-full space-y-1.5 sm:space-y-2.5 mb-3 sm:mb-5 text-left">
-                    <!-- Répliques générées dynamiquement en JS -->
-                </div>
+                <div id="interlude-dialogues-box" class="w-full space-y-1.5 sm:space-y-2.5 mb-3 sm:mb-5 text-left"></div>
 
                 <button id="continue-mission-btn" class="btn-3d btn-green title-font text-base sm:text-2xl font-bold px-6 py-2.5 sm:px-9 sm:py-3.5 rounded-2xl cursor-pointer">
                     Relever le défi ➡️
@@ -393,25 +468,30 @@
     <!-- ============================================================== -->
     <section id="game-screen" class="hidden relative z-10 w-full max-w-3xl flex flex-col items-center justify-start sm:justify-between min-h-[calc(100dvh-28px)] py-0.5">
 
-        <!-- Barre supérieure : Score Cauris + Progression des 8 Missions + Son -->
-        <header class="w-full flex items-center justify-between gap-1.5 sm:gap-2 px-0.5 mb-1.5 sm:mb-2">
-            <div class="bg-white/95 border-2 border-amber-400 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-full shadow-sm flex items-center gap-1">
-                <span class="text-base sm:text-lg">🐚</span>
-                <span id="live-score" class="title-font font-bold text-amber-950 text-base sm:text-lg">0</span>
+        <!-- Barre supérieure : Score Cauris + Progression des 8 Missions + Pays + Son -->
+        <header class="w-full flex items-center justify-between gap-1 sm:gap-2 px-0.5 mb-1.5 sm:mb-2">
+            <div class="flex items-center gap-1 sm:gap-1.5">
+                <div class="bg-white/95 border-2 border-amber-400 px-2 py-1 sm:px-3 sm:py-1.5 rounded-full shadow-sm flex items-center gap-1">
+                    <span class="text-sm sm:text-lg">🐚</span>
+                    <span id="live-score" class="title-font font-bold text-amber-950 text-sm sm:text-lg">0</span>
+                </div>
+                <button id="change-country-btn" title="Changer de pays" aria-label="Changer de pays" class="bg-white/95 border-2 border-amber-400 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-full shadow-sm text-xs sm:text-sm font-extrabold text-amber-950 cursor-pointer flex items-center gap-1">
+                    <span id="active-country-badge">🇨🇮 CI</span>
+                </button>
             </div>
 
-            <div id="missions-bar" class="flex items-center gap-0.5 sm:gap-1.5 bg-white/95 px-2 sm:px-4 py-1 sm:py-1.5 rounded-full border-2 border-amber-300 shadow-sm">
-                <span class="mission-dot text-sm sm:text-xl opacity-25 transition-all duration-300">⭐</span>
-                <span class="mission-dot text-sm sm:text-xl opacity-25 transition-all duration-300">⭐</span>
-                <span class="mission-dot text-sm sm:text-xl opacity-25 transition-all duration-300">⭐</span>
-                <span class="mission-dot text-sm sm:text-xl opacity-25 transition-all duration-300">⭐</span>
-                <span class="mission-dot text-sm sm:text-xl opacity-25 transition-all duration-300">⭐</span>
-                <span class="mission-dot text-sm sm:text-xl opacity-25 transition-all duration-300">⭐</span>
-                <span class="mission-dot text-sm sm:text-xl opacity-25 transition-all duration-300">⭐</span>
-                <span class="mission-dot text-sm sm:text-xl opacity-25 transition-all duration-300">⭐</span>
+            <div id="missions-bar" class="flex items-center gap-0.5 sm:gap-1.5 bg-white/95 px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full border-2 border-amber-300 shadow-sm">
+                <span class="mission-dot text-xs sm:text-xl opacity-25 transition-all duration-300">⭐</span>
+                <span class="mission-dot text-xs sm:text-xl opacity-25 transition-all duration-300">⭐</span>
+                <span class="mission-dot text-xs sm:text-xl opacity-25 transition-all duration-300">⭐</span>
+                <span class="mission-dot text-xs sm:text-xl opacity-25 transition-all duration-300">⭐</span>
+                <span class="mission-dot text-xs sm:text-xl opacity-25 transition-all duration-300">⭐</span>
+                <span class="mission-dot text-xs sm:text-xl opacity-25 transition-all duration-300">⭐</span>
+                <span class="mission-dot text-xs sm:text-xl opacity-25 transition-all duration-300">⭐</span>
+                <span class="mission-dot text-xs sm:text-xl opacity-25 transition-all duration-300">⭐</span>
             </div>
 
-            <button id="mute-btn" aria-label="Activer ou couper le son" class="w-9 h-9 sm:w-11 sm:h-11 bg-white/95 border-2 border-amber-400 rounded-full shadow flex items-center justify-center text-lg sm:text-xl cursor-pointer shrink-0">
+            <button id="mute-btn" aria-label="Activer ou couper le son" class="w-8 h-8 sm:w-11 sm:h-11 bg-white/95 border-2 border-amber-400 rounded-full shadow flex items-center justify-center text-base sm:text-xl cursor-pointer shrink-0">
                 🔊
             </button>
         </header>
@@ -423,8 +503,8 @@
             <div id="mission-context-bar" class="w-full bg-amber-50 border-2 border-amber-200 rounded-xl sm:rounded-2xl px-2.5 py-1.5 sm:px-3.5 sm:py-2 mb-2 sm:mb-3 flex items-center gap-2 sm:gap-3 text-left">
                 <span id="mission-context-avatar" class="text-xl sm:text-3xl shrink-0">🪘</span>
                 <div class="text-[11px] sm:text-sm leading-tight sm:leading-snug">
-                    <span id="mission-context-speaker" class="font-extrabold text-amber-800 uppercase block">Atelier du Tisserand :</span>
-                    <span id="mission-context-quote" class="font-bold text-amber-950">« Mesure l'étoffe Kente sur la règle pour Aya et Koffi ! »</span>
+                    <span id="mission-context-speaker" class="font-extrabold text-amber-800 uppercase block">Atelier :</span>
+                    <span id="mission-context-quote" class="font-bold text-amber-950">« Mesure l'étoffe sur la règle ! »</span>
                 </div>
             </div>
 
@@ -445,7 +525,6 @@
 
                 <div class="min-h-[76px] sm:min-h-[112px] flex items-center justify-center mb-2 sm:mb-6">
                     <div id="fraction-source-slot" class="w-20 h-22 sm:w-24 sm:h-28 rounded-2xl border-2 sm:border-3 border-dashed border-amber-300 bg-amber-50/70 flex items-center justify-center p-1">
-                        <!-- Le jeton Fraction draggable est injecté ici -->
                     </div>
                 </div>
 
@@ -513,7 +592,7 @@
             <!-- Message de retour pédagogique -->
             <div id="feedback-banner" class="hidden mt-2.5 sm:mt-4 px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-xl sm:rounded-2xl font-extrabold text-xs sm:text-lg leading-snug"></div>
 
-            <!-- Bouton d'action pour passer à l'étape / mission suivante -->
+            <!-- Bouton d'action -->
             <div id="next-action-wrap" class="hidden mt-2.5 sm:mt-4">
                 <button id="next-action-btn" class="btn-3d btn-green title-font text-base sm:text-2xl font-bold px-6 py-2 sm:px-8 sm:py-3 rounded-xl sm:rounded-2xl cursor-pointer animate-pop">
                     Continuer ➡️
@@ -537,7 +616,7 @@
             <h2 class="title-font text-2xl sm:text-4xl font-bold text-amber-950 mb-1">
                 Bravo Maître des Fractions !
             </h2>
-            <p class="text-emerald-700 font-extrabold text-sm sm:text-base mb-3.5 sm:mb-5">
+            <p id="victory-subtitle" class="text-emerald-700 font-extrabold text-sm sm:text-base mb-3.5 sm:mb-5">
                 Toute la ville célèbre ta victoire sous les projecteurs du Plateau : tu as accompli les 8 chapitres !
             </p>
 
@@ -552,20 +631,391 @@
                 </div>
             </div>
 
-            <button id="restart-btn" class="btn-3d btn-green title-font text-xl sm:text-3xl font-bold px-9 py-3 sm:px-11 sm:py-4 rounded-full tracking-wider cursor-pointer">
-                REJOUER 🪘
-            </button>
+            <div class="flex flex-col sm:flex-row gap-2.5 w-full justify-center">
+                <button id="restart-btn" class="btn-3d btn-green title-font text-xl sm:text-2xl font-bold px-8 py-3 rounded-full tracking-wider cursor-pointer">
+                    REJOUER 🪘
+                </button>
+                <button id="victory-home-btn" class="btn-3d btn-amber title-font text-base sm:text-lg font-bold px-5 py-2.5 rounded-full cursor-pointer">
+                    🌍 Pays
+                </button>
+            </div>
         </div>
     </section>
 
     <script>
         /**
-         * LA RÈGLE DU GRIOT : MAÎTRE DES FRACTIONS
-         * Aventure narrative en 8 chapitres illustrés + Drag & Drop / Tap-to-Place sécurisé
+         * LA RÈGLE DU GRIOT : MAÎTRE DES FRACTIONS (ÉDITION BICULTURELLE CI & BF)
+         * Sélection du pays de résidence (Côte d'Ivoire / Burkina Faso) et adaptation complète
          */
 
         // =========================================================================
-        // 1. MOTEUR AUDIO PROCÉDURAL (BALAFON & EFFETS SONORES)
+        // 1. DONNÉES CULTURELLES & NARRATIVES (CÔTE D'IVOIRE VS BURKINA FASO)
+        // =========================================================================
+        let selectedCountry = 'ci'; // 'ci' ou 'bf'
+
+        const COUNTRY_DATA = {
+            ci: {
+                code: 'CI',
+                badgeLabel: '🇨🇮 CI',
+                name: "Côte d'Ivoire",
+                city: 'Abidjan',
+                girlName: 'Aya',
+                boyName: 'Koffi',
+                griotName: 'Le Vieux Griot',
+                homeTitle: 'La Règle du Griot',
+                homeSubtitle: "Suis Aya et Koffi à travers les communes d'Abidjan, d'Adjamé jusqu'au Plateau, et maîtrise les fractions avec la Règle Magique !",
+                victorySubtitle: "Toute la ville célèbre ta victoire sous les projecteurs du Plateau : tu as accompli les 8 chapitres d'Abidjan !",
+                introSlides: [
+                    {
+                        speaker: "Le Vieux Griot 🪘",
+                        badgeColor: "bg-amber-600",
+                        env: "tailor",
+                        dialogue: "« Bienvenue à Abidjan ! Entre la lagune Ébrié et les tours du Plateau, Aya et Koffi préparent le grand festival de la ville ! »"
+                    },
+                    {
+                        speaker: "Aya & Koffi 👧🏾👦🏾",
+                        badgeColor: "bg-sky-600",
+                        env: "boulevard",
+                        dialogue: "« D'Adjamé et Treichville jusqu'à Yopougon, Cocody et le Pont HKB, tout Abidjan a besoin de mesures exactes ! »"
+                    },
+                    {
+                        speaker: "Le Vieux Griot ✨",
+                        badgeColor: "bg-emerald-600",
+                        env: "festival",
+                        dialogue: "« Grâce à ma Règle Magique graduée et aux signes < , = , >, relevez les 8 défis des quartiers d'Abidjan ! »"
+                    }
+                ],
+                chapters: [
+                    {
+                        badge: "Chapitre 1 • L'Atelier d'Adjamé",
+                        location: "📍 Adjamé • Abidjan",
+                        env: "tailor",
+                        title: "Les Pagnes Kita & Wax du Festival",
+                        avatar: "🧵",
+                        speaker: "Le Vieux Griot",
+                        contextQuote: "« Mesure exactement la bande de pagne Kita sur la règle pour nos tenues d'Abidjan ! »",
+                        dialogues: [
+                            { speaker: "Le Vieux Griot", color: "bg-amber-600", text: "« Bienvenue à Adjamé ! Le maître couturier doit découper des bandes de pagne Kita aux mesures exactes. »" },
+                            { speaker: "Aya", color: "bg-pink-600", text: "« Regarde Koffi, avec la Règle Magique graduée, impossible de se tromper de mesure ! »" }
+                        ]
+                    },
+                    {
+                        badge: "Chapitre 2 • Marché de Treichville",
+                        location: "📍 Treichville • Abidjan",
+                        env: "market",
+                        title: "Les Paniers de Fruits de Treichville",
+                        avatar: "🥭",
+                        speaker: "Tantie Awa",
+                        contextQuote: "« Aide-moi à peser et partager la part exacte de mangues et d'ananas pour les clients ! »",
+                        dialogues: [
+                            { speaker: "Tantie Awa", color: "bg-orange-600", text: "« Il y a foule au grand marché de Treichville ce matin ! Pouvez-vous m'aider à préparer les paniers de fruits ? »" },
+                            { speaker: "Koffi", color: "bg-emerald-600", text: "« Avec plaisir Tantie Awa ! Plaçons d'abord la fraction sur la règle pour voir la quantité exacte. »" }
+                        ]
+                    },
+                    {
+                        badge: "Chapitre 3 • Boulevard de Yopougon",
+                        location: "📍 Yopougon • Abidjan",
+                        env: "boulevard",
+                        title: "La Jauge de Carburant du Gbaka",
+                        avatar: "🚌",
+                        speaker: "Tonton Kouassi",
+                        contextQuote: "« Indique sur la jauge graduée la fraction du plein pour relier Yopougon au Plateau ! »",
+                        dialogues: [
+                            { speaker: "Tonton Kouassi", color: "bg-sky-600", text: "« Mon Gbaka orange et les Wôrô-wôrô jaunes sont prêts à quitter Yopougon ! Vérifions la jauge d'essence. »" },
+                            { speaker: "Aya", color: "bg-pink-600", text: "« La jauge du tableau de bord fonctionne exactement comme notre règle graduée ! »" }
+                        ]
+                    },
+                    {
+                        badge: "Chapitre 4 • Maquis de Marcory",
+                        location: "📍 Marcory Zone 4",
+                        env: "maquis",
+                        title: "Le Festin d'Alloco et Jus de Bissap",
+                        avatar: "🍌",
+                        speaker: "Maman Fatou",
+                        contextQuote: "« Dose la fraction de jus de bissap frais dans les grands pichets du maquis ! »",
+                        dialogues: [
+                            { speaker: "Maman Fatou", color: "bg-rose-600", text: "« L'alloco bien doré sort de la cuisine ici à Marcory ! Il me faut la mesure précise de jus de bissap et de gnamakoudji. »" },
+                            { speaker: "Koffi", color: "bg-emerald-600", text: "« On va repérer le niveau sur la règle et comparer les pichets entre eux ! »" }
+                        ]
+                    },
+                    {
+                        badge: "Chapitre 5 • Le Pont HKB",
+                        location: "📍 Lagune Ébrié • Abidjan",
+                        env: "bridge",
+                        title: "La Traversée de la Lagune Ébrié",
+                        avatar: "🌉",
+                        speaker: "Ingénieur Seydou",
+                        contextQuote: "« Repère à quelle fraction du Pont HKB se trouve l'équipe d'éclairage ! »",
+                        dialogues: [
+                            { speaker: "Ingénieur Seydou", color: "bg-indigo-600", text: "« Nous installons des guirlandes LED tout le long des grands haubans du Pont HKB au-dessus de la lagune Ébrié ! »" },
+                            { speaker: "Aya", color: "bg-pink-600", text: "« Chaque pylône découpe le pont en parts égales. À nous de trouver le bon repère ! »" }
+                        ]
+                    },
+                    {
+                        badge: "Chapitre 6 • Studio de Cocody",
+                        location: "📍 Cocody • Abidjan",
+                        env: "studio",
+                        title: "Le Rythme sur la Table de Mixage",
+                        avatar: "🎧",
+                        speaker: "DJ Konaté",
+                        contextQuote: "« Règle le curseur sonore à la bonne fraction pour lancer le son d'Abidjan ! »",
+                        dialogues: [
+                            { speaker: "DJ Konaté", color: "bg-purple-600", text: "« Ici à Cocody, on prépare l'ambiance musicale du grand concert ! Il faut ajuster chaque piste au millimètre ! »" },
+                            { speaker: "Koffi", color: "bg-emerald-600", text: "« Trop fort ce studio ! Regarde les graduations lumineuses sur la console de mixage. »" }
+                        ]
+                    },
+                    {
+                        badge: "Chapitre 7 • Terrain de Koumassi",
+                        location: "📍 Koumassi • Abidjan",
+                        env: "stadium",
+                        title: "L'Entraînement des Éléphants Juniors",
+                        avatar: "⚽",
+                        speaker: "Coach Mamadou",
+                        contextQuote: "« Mesure la fraction du terrain de Koumassi parcourue lors de l'exercice de passes ! »",
+                        dialogues: [
+                            { speaker: "Coach Mamadou", color: "bg-emerald-700", text: "« Avant le grand tournoi de Maracana de Koumassi, plaçons les plots d'entraînement aux bonnes fractions du terrain ! »" },
+                            { speaker: "Aya", color: "bg-pink-600", text: "« Plus qu'une étape avant le grand spectacle nocturne au Plateau ! »" }
+                        ]
+                    },
+                    {
+                        badge: "Chapitre 8 • Festival du Plateau",
+                        location: "📍 Le Plateau • Abidjan",
+                        env: "festival",
+                        title: "Le Grand Final devant les Tours du Plateau",
+                        avatar: "🎆",
+                        speaker: "Le Vieux Griot",
+                        contextQuote: "« Réussis cette ultime mesure au Plateau pour lancer le feu d'artifice sur la lagune ! »",
+                        dialogues: [
+                            { speaker: "Le Vieux Griot", color: "bg-amber-600", text: "« Tout Abidjan est réuni au Plateau devant les tours illuminées ! Montrez votre talent de Maîtres des Fractions ! »" },
+                            { speaker: "Aya & Koffi", color: "bg-emerald-600", text: "« C'est parti pour le défi final d'Abidjan ! »" }
+                        ]
+                    }
+                ]
+            },
+            bf: {
+                code: 'BF',
+                badgeLabel: '🇧🇫 BF',
+                name: 'Burkina Faso',
+                city: 'Ouagadougou',
+                girlName: 'Wendyam',
+                boyName: 'Sidiki',
+                griotName: 'Tonton Souleymane',
+                homeTitle: 'La Règle du Griot • Faso',
+                homeSubtitle: "Suis Wendyam et Sidiki à travers Ouagadougou, de Rood-Wooko jusqu'au Monument des Martyrs, et maîtrise les fractions avec la Règle Magique !",
+                victorySubtitle: "Tout Ouagadougou célèbre ta victoire devant le Monument des Martyrs illuminé : tu as accompli les 8 chapitres du Faso !",
+                introSlides: [
+                    {
+                        speaker: "Tonton Souleymane 🪘",
+                        badgeColor: "bg-red-600",
+                        env: "tailor",
+                        dialogue: "« Ne y yibeogo, bienvenue à Ouagadougou ! Entre la Place des Cinéastes et le Monument des Martyrs, Wendyam et Sidiki préparent la grande fête du FESPACO ! »"
+                    },
+                    {
+                        speaker: "Wendyam & Sidiki 👧🏾👦🏾",
+                        badgeColor: "bg-emerald-600",
+                        env: "boulevard",
+                        dialogue: "« Du Grand Marché Rood-Wooko à Gounghin, Dapoya, Koulouba et l'Avenue Kwamé N'Krumah, tout le Burkina a besoin de mesures exactes ! »"
+                    },
+                    {
+                        speaker: "Tonton Souleymane ✨",
+                        badgeColor: "bg-amber-600",
+                        env: "festival",
+                        dialogue: "« Grâce à ma Règle Magique graduée et aux signes < , = , >, relevez les 8 défis des quartiers de Ouagadougou ! »"
+                    }
+                ],
+                chapters: [
+                    {
+                        badge: "Chapitre 1 • L'Atelier de Gounghin",
+                        location: "📍 Gounghin • Ouagadougou",
+                        env: "tailor",
+                        title: "Les Pagnes Tissés Faso Dan Fani",
+                        avatar: "🧵",
+                        speaker: "Tonton Boureima",
+                        contextQuote: "« Mesure exactement la bande de Faso Dan Fani sur la règle pour la cérémonie de Ouaga ! »",
+                        dialogues: [
+                            { speaker: "Tonton Boureima", color: "bg-red-600", text: "« Bienvenue à Gounghin ! Sur nos métiers à tisser, chaque bande de Faso Dan Fani doit être mesurée avec précision. »" },
+                            { speaker: "Wendyam", color: "bg-amber-600", text: "« Regarde Sidiki, avec la Règle Magique graduée, impossible de se tromper de mesure ! »" }
+                        ]
+                    },
+                    {
+                        badge: "Chapitre 2 • Marché Rood-Wooko",
+                        location: "📍 Centre-ville • Ouagadougou",
+                        env: "market",
+                        title: "Les Mangues d'Orodara & Beurre de Karité",
+                        avatar: "🥭",
+                        speaker: "Tantie Rasmata",
+                        contextQuote: "« Aide-moi à partager la part exacte de mangues d'Orodara et de noix de karité ! »",
+                        dialogues: [
+                            { speaker: "Tantie Rasmata", color: "bg-orange-600", text: "« Il y a grande animation au marché Rood-Wooko ce matin ! Pouvez-vous m'aider à préparer les paniers de mangues ? »" },
+                            { speaker: "Sidiki", color: "bg-emerald-600", text: "« Avec plaisir Tantie Rasmata ! Plaçons d'abord la fraction sur la règle pour voir la quantité exacte. »" }
+                        ]
+                    },
+                    {
+                        badge: "Chapitre 3 • Avenue Kwamé N'Krumah",
+                        location: "📍 Kwamé N'Krumah • Ouaga",
+                        env: "boulevard",
+                        title: "La Jauge des Taxis Verts de Ouaga",
+                        avatar: "🚕",
+                        speaker: "Tonton Oumarou",
+                        contextQuote: "« Indique sur la jauge graduée la fraction du plein pour traverser Ouagadougou ! »",
+                        dialogues: [
+                            { speaker: "Tonton Oumarou", color: "bg-emerald-600", text: "« Mon taxi vert de Ouaga et les motos sont prêts à filer sur l'Avenue Kwamé N'Krumah ! Vérifions la jauge d'essence. »" },
+                            { speaker: "Wendyam", color: "bg-red-600", text: "« La jauge du tableau de bord fonctionne exactement comme notre règle graduée ! »" }
+                        ]
+                    },
+                    {
+                        badge: "Chapitre 4 • Maquis de Dapoya",
+                        location: "📍 Dapoya • Ouagadougou",
+                        env: "maquis",
+                        title: "Le Festin de Poulet Bicyclette & Zoom-Koom",
+                        avatar: "🍗",
+                        speaker: "Maman Mariam",
+                        contextQuote: "« Dose la fraction de jus de Zoom-Koom et de bissap frais dans les grands pichets ! »",
+                        dialogues: [
+                            { speaker: "Maman Mariam", color: "bg-rose-600", text: "« Le poulet bicyclette grillé est prêt ici à Dapoya ! Il me faut la mesure précise de zoom-koom bien frais. »" },
+                            { speaker: "Sidiki", color: "bg-emerald-600", text: "« On va repérer le niveau sur la règle et comparer les pichets entre eux ! »" }
+                        ]
+                    },
+                    {
+                        badge: "Chapitre 5 • L'Échangeur de l'Est",
+                        location: "📍 Échangeur de l'Est • Ouaga",
+                        env: "bridge",
+                        title: "Les Grands Ponts Illuminés de Ouaga",
+                        avatar: "🌉",
+                        speaker: "Ingénieur Abdoulaye",
+                        contextQuote: "« Repère à quelle fraction de l'Échangeur de l'Est se trouve l'équipe d'éclairage ! »",
+                        dialogues: [
+                            { speaker: "Ingénieur Abdoulaye", color: "bg-indigo-600", text: "« Nous installons des guirlandes rouge, or et vert tout le long des travées de l'Échangeur de l'Est ! »" },
+                            { speaker: "Wendyam", color: "bg-amber-600", text: "« Chaque pilier découpe l'ouvrage en parts égales. À nous de trouver le bon repère ! »" }
+                        ]
+                    },
+                    {
+                        badge: "Chapitre 6 • Studio de Koulouba",
+                        location: "📍 Koulouba • Ouagadougou",
+                        env: "studio",
+                        title: "Le Rythme du Balafon & Djembé au Studio",
+                        avatar: "🎧",
+                        speaker: "DJ Issouf",
+                        contextQuote: "« Règle le curseur sonore à la bonne fraction pour lancer le rythme du Faso ! »",
+                        dialogues: [
+                            { speaker: "DJ Issouf", color: "bg-purple-600", text: "« Ici à Koulouba, on mixe le balafon de Bobo avec les rythmes modernes de Ouaga ! Ajustons chaque piste ! »" },
+                            { speaker: "Sidiki", color: "bg-emerald-600", text: "« Trop fort ce studio ! Regarde les graduations lumineuses sur la console de mixage. »" }
+                        ]
+                    },
+                    {
+                        badge: "Chapitre 7 • Stade du 4-Août",
+                        location: "📍 Gounghin • Stade du 4-Août",
+                        env: "stadium",
+                        title: "L'Entraînement des Étalons Juniors",
+                        avatar: "⚽",
+                        speaker: "Coach Hamidou",
+                        contextQuote: "« Mesure la fraction du terrain du Stade du 4-Août parcourue par les Étalons ! »",
+                        dialogues: [
+                            { speaker: "Coach Hamidou", color: "bg-emerald-700", text: "« Sur la pelouse du Stade du 4-Août, plaçons les plots des Étalons Juniors aux bonnes fractions du terrain ! »" },
+                            { speaker: "Wendyam", color: "bg-red-600", text: "« Plus qu'une étape avant la grande célébration au Monument des Martyrs ! »" }
+                        ]
+                    },
+                    {
+                        badge: "Chapitre 8 • Monument des Martyrs",
+                        location: "📍 Ouaga 2000 • Monument des Martyrs",
+                        env: "festival",
+                        title: "Le Grand Final au Monument des Martyrs",
+                        avatar: "🎆",
+                        speaker: "Tonton Souleymane",
+                        contextQuote: "« Réussis cette ultime mesure au Monument des Martyrs pour lancer le feu d'artifice sur Ouaga ! »",
+                        dialogues: [
+                            { speaker: "Tonton Souleymane", color: "bg-red-600", text: "« Tout le Burkina est réuni au pied du Monument des Martyrs illuminé ! Montrez votre talent de Maîtres des Fractions ! »" },
+                            { speaker: "Wendyam & Sidiki", color: "bg-emerald-600", text: "« C'est parti pour le défi final du Faso ! »" }
+                        ]
+                    }
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 2. ADAPTATION DYNAMIQUE DE L'INTERFACE AU PAYS CHOISI
+        // =========================================================================
+        function applyCountryTheme(countryCode) {
+            selectedCountry = countryCode === 'bf' ? 'bf' : 'ci';
+            const data = COUNTRY_DATA[selectedCountry];
+            const isBF = selectedCountry === 'bf';
+
+            // Thème global & frise supérieure
+            document.body.classList.toggle('theme-bf', isBF);
+            const topBar = document.getElementById('top-cultural-bar');
+            topBar.className = `top-cultural-bar ${isBF ? 'bar-bf' : 'bar-ci'}`;
+
+            // Textes de l'accueil
+            document.getElementById('home-title').textContent = data.homeTitle;
+            document.getElementById('home-subtitle').textContent = data.homeSubtitle;
+            document.getElementById('victory-subtitle').textContent = data.victorySubtitle;
+            document.getElementById('active-country-badge').textContent = data.badgeLabel;
+
+            // Illustration SVG du Griot sur l'accueil
+            const boubouPath = document.getElementById('hero-boubou-path');
+            const bfStripes = document.getElementById('hero-bf-stripes');
+            const hatCI = document.getElementById('hero-hat-ci');
+            const hatBF = document.getElementById('hero-hat-bf');
+            const ringCircle = document.getElementById('hero-ring-circle');
+
+            if (isBF) {
+                boubouPath.setAttribute('fill', 'url(#boubouGradBF)');
+                boubouPath.setAttribute('stroke', '#7f1d1d');
+                bfStripes.classList.remove('hidden');
+                hatCI.classList.add('hidden');
+                hatBF.classList.remove('hidden');
+                ringCircle.setAttribute('stroke', '#dc2626');
+            } else {
+                boubouPath.setAttribute('fill', 'url(#boubouGradCI)');
+                boubouPath.setAttribute('stroke', '#1e3a8a');
+                bfStripes.classList.add('hidden');
+                hatCI.classList.remove('hidden');
+                hatBF.classList.add('hidden');
+                ringCircle.setAttribute('stroke', '#f59e0b');
+            }
+
+            // État visuel des cartes de choix de pays
+            const ciBtn = document.getElementById('select-ci-btn');
+            const bfBtn = document.getElementById('select-bf-btn');
+
+            if (isBF) {
+                bfBtn.classList.add('selected', 'border-3', 'border-red-500', 'bg-red-50');
+                bfBtn.classList.remove('border-2', 'border-amber-300', 'bg-white/80');
+                bfBtn.querySelector('.country-check').classList.remove('hidden');
+
+                ciBtn.classList.remove('selected', 'border-3', 'border-orange-500', 'bg-orange-50');
+                ciBtn.classList.add('border-2', 'border-amber-300', 'bg-white/80');
+                ciBtn.querySelector('.country-check').classList.add('hidden');
+            } else {
+                ciBtn.classList.add('selected', 'border-3', 'border-orange-500', 'bg-orange-50');
+                ciBtn.classList.remove('border-2', 'border-amber-300', 'bg-white/80');
+                ciBtn.querySelector('.country-check').classList.remove('hidden');
+
+                bfBtn.classList.remove('selected', 'border-3', 'border-red-500', 'bg-red-50');
+                bfBtn.classList.add('border-2', 'border-amber-300', 'bg-white/80');
+                bfBtn.querySelector('.country-check').classList.add('hidden');
+            }
+        }
+
+        function returnToCountryHome() {
+            resetAllDragStates();
+            clearSelectedToken();
+            clearInterval(celebrationTimer);
+            introActive = false;
+            interludeActive = false;
+            cancelAnimationFrame(introAnimFrame);
+            cancelAnimationFrame(interludeAnimFrame);
+
+            gameScreen.classList.add('hidden');
+            introCinematicScreen.classList.add('hidden');
+            storyInterludeScreen.classList.add('hidden');
+            victoryScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            audio.playBalafon(523.25, 0, 0.18);
+        }
+
+        // =========================================================================
+        // 3. MOTEUR AUDIO PROCÉDURAL (BALAFON & EFFETS SONORES)
         // =========================================================================
         class SoundEngine {
             constructor() {
@@ -638,7 +1088,7 @@
         const audio = new SoundEngine();
 
         // =========================================================================
-        // 2. ARRIÈRE-PLAN & CONFETTIS FESTIFS (#bg-canvas) + REDIMENSIONNEMENT
+        // 4. ARRIÈRE-PLAN & CONFETTIS FESTIFS (#bg-canvas) + REDIMENSIONNEMENT
         // =========================================================================
         const bgCanvas = document.getElementById('bg-canvas');
         const bgCtx = bgCanvas.getContext('2d');
@@ -668,7 +1118,9 @@
         resizeAllCanvases();
 
         function spawnConfetti(originX, originY, count = 40) {
-            const colors = ['#f59e0b', '#10b981', '#ef4444', '#3b82f6', '#ec4899', '#facc15'];
+            const colors = selectedCountry === 'bf'
+                ? ['#ef4444', '#16a34a', '#facc15', '#ffffff', '#f97316']
+                : ['#f59e0b', '#10b981', '#ef4444', '#3b82f6', '#ec4899', '#facc15'];
             for (let i = 0; i < count; i++) {
                 const angle = Math.random() * Math.PI * 2;
                 const speed = 3 + Math.random() * 7;
@@ -704,7 +1156,7 @@
         animateBgCanvas();
 
         // =========================================================================
-        // 2 BIS. SYSTÈME DE GLISSER-DÉPOSER & TAP-TO-PLACE ANTI-BLOCAGE
+        // 5. SYSTÈME DE GLISSER-DÉPOSER & TAP-TO-PLACE ANTI-BLOCAGE
         // =========================================================================
         let activeDragCleanup = null;
         let selectedTokenState = null;
@@ -736,7 +1188,6 @@
             });
         }
 
-        // Nettoyage global si l'utilisateur change d'onglet, ouvre le centre de contrôle iOS ou perd le focus
         window.addEventListener('blur', resetAllDragStates);
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) resetAllDragStates();
@@ -789,7 +1240,6 @@
                 }
             };
 
-            // Liaison directe des zones de dépôt pour le mode alternatif Tap-to-Place
             getDropZones().forEach(zone => {
                 zone.onclick = (e) => {
                     e.stopPropagation();
@@ -809,7 +1259,6 @@
 
             const onPointerDown = (e) => {
                 if (tokenEl.dataset.locked === 'true') return;
-                // Ignorer le clic droit ou tout second contact multi-touch
                 if (e.pointerType === 'mouse' && e.button !== 0) return;
                 if (activePointerId !== null) return;
 
@@ -860,7 +1309,6 @@
                 zones.forEach((zone) => {
                     zone.classList.remove('drop-zone-active');
                     const zRect = zone.getBoundingClientRect();
-                    // Détection élargie par chevauchement de rectangle ou distance au centre
                     const insideBounds =
                         e.clientX >= zRect.left - 22 &&
                         e.clientX <= zRect.right + 22 &&
@@ -893,10 +1341,8 @@
                     clearSelectedToken();
                     onDropCallback(target, tokenEl);
                 } else if (!didDrag) {
-                    // Simple appui sur le jeton : active le mode Tap-to-Place
                     selectForTapToPlace();
                 } else {
-                    // Lâché dans le vide : retour visuel doux + rappel clair sans jamais bloquer le jeu
                     tokenEl.classList.remove('animate-shake');
                     void tokenEl.offsetWidth;
                     tokenEl.classList.add('animate-shake');
@@ -919,7 +1365,7 @@
         }
 
         // =========================================================================
-        // 3. SCÉNARIO URBAIN DES 8 CHAPITRES D'ABIDJAN
+        // 6. GÉNÉRATION DES MISSIONS MATHÉMATIQUES
         // =========================================================================
         const TOTAL_MISSIONS = 8;
         let currentMissionIndex = 0;
@@ -928,113 +1374,6 @@
         let missionHadError = false;
         let stepCompleted = false;
         let usedMissionKeys = new Set();
-
-        const CHAPTER_SCENARIOS = [
-            {
-                badge: "Chapitre 1 • L'Atelier d'Adjamé",
-                location: "📍 Adjamé • Abidjan",
-                env: "tailor",
-                title: "Les Pagnes Kita & Wax du Festival",
-                avatar: "🧵",
-                speaker: "Le Vieux Griot",
-                contextQuote: "« Mesure exactement la bande de pagne Kita sur la règle pour nos tenues d'Abidjan ! »",
-                dialogues: [
-                    { speaker: "Le Vieux Griot", color: "bg-amber-600", text: "« Bienvenue à Adjamé ! Le maître couturier doit découper des bandes de pagne Kita aux mesures exactes. »" },
-                    { speaker: "Aya", color: "bg-pink-600", text: "« Regarde Koffi, avec la Règle Magique graduée, impossible de se tromper de mesure ! »" }
-                ]
-            },
-            {
-                badge: "Chapitre 2 • Marché de Treichville",
-                location: "📍 Treichville • Abidjan",
-                env: "market",
-                title: "Les Paniers de Fruits de Treichville",
-                avatar: "🥭",
-                speaker: "Tantie Awa",
-                contextQuote: "« Aide-moi à peser et partager la part exacte de mangues et d'ananas pour les clients ! »",
-                dialogues: [
-                    { speaker: "Tantie Awa", color: "bg-orange-600", text: "« Il y a foule au grand marché de Treichville ce matin ! Pouvez-vous m'aider à préparer les paniers de fruits ? »" },
-                    { speaker: "Koffi", color: "bg-emerald-600", text: "« Avec plaisir Tantie Awa ! Plaçons d'abord la fraction sur la règle pour voir la quantité exacte. »" }
-                ]
-            },
-            {
-                badge: "Chapitre 3 • Boulevard de Yopougon",
-                location: "📍 Yopougon • Abidjan",
-                env: "boulevard",
-                title: "La Jauge de Carburant du Gbaka",
-                avatar: "🚌",
-                speaker: "Tonton Kouassi",
-                contextQuote: "« Indique sur la jauge graduée la fraction du plein pour relier Yopougon au Plateau ! »",
-                dialogues: [
-                    { speaker: "Tonton Kouassi", color: "bg-sky-600", text: "« Mon Gbaka orange et les Wôrô-wôrô jaunes sont prêts à quitter Yopougon ! Vérifions la jauge d'essence. »" },
-                    { speaker: "Aya", color: "bg-pink-600", text: "« La jauge du tableau de bord fonctionne exactement comme notre règle graduée ! »" }
-                ]
-            },
-            {
-                badge: "Chapitre 4 • Maquis de Marcory",
-                location: "📍 Marcory Zone 4",
-                env: "maquis",
-                title: "Le Festin d'Alloco et Jus de Bissap",
-                avatar: "🍌",
-                speaker: "Maman Fatou",
-                contextQuote: "« Dose la fraction de jus de bissap frais dans les grands pichets du maquis ! »",
-                dialogues: [
-                    { speaker: "Maman Fatou", color: "bg-rose-600", text: "« L'alloco bien doré sort de la cuisine ici à Marcory ! Il me faut la mesure précise de jus de bissap et de gnamakoudji. »" },
-                    { speaker: "Koffi", color: "bg-emerald-600", text: "« On va repérer le niveau sur la règle et comparer les pichets entre eux ! »" }
-                ]
-            },
-            {
-                badge: "Chapitre 5 • Le Pont HKB",
-                location: "📍 Lagune Ébrié • Abidjan",
-                env: "bridge",
-                title: "La Traversée de la Lagune Ébrié",
-                avatar: "🌉",
-                speaker: "Ingénieur Seydou",
-                contextQuote: "« Repère à quelle fraction du Pont HKB se trouve l'équipe d'éclairage ! »",
-                dialogues: [
-                    { speaker: "Ingénieur Seydou", color: "bg-indigo-600", text: "« Nous installons des guirlandes LED tout le long des grands haubans du Pont HKB au-dessus de la lagune Ébrié ! »" },
-                    { speaker: "Aya", color: "bg-pink-600", text: "« Chaque pylône découpe le pont en parts égales. À nous de trouver le bon repère ! »" }
-                ]
-            },
-            {
-                badge: "Chapitre 6 • Studio de Cocody",
-                location: "📍 Cocody • Abidjan",
-                env: "studio",
-                title: "Le Rythme sur la Table de Mixage",
-                avatar: "🎧",
-                speaker: "DJ Konaté",
-                contextQuote: "« Règle le curseur sonore à la bonne fraction pour lancer le son d'Abidjan ! »",
-                dialogues: [
-                    { speaker: "DJ Konaté", color: "bg-purple-600", text: "« Ici à Cocody, on prépare l'ambiance musicale du grand concert ! Il faut ajuster chaque piste au millimètre ! »" },
-                    { speaker: "Koffi", color: "bg-emerald-600", text: "« Trop fort ce studio ! Regarde les graduations lumineuses sur la console de mixage. »" }
-                ]
-            },
-            {
-                badge: "Chapitre 7 • Terrain de Koumassi",
-                location: "📍 Koumassi • Abidjan",
-                env: "stadium",
-                title: "L'Entraînement des Éléphants Juniors",
-                avatar: "⚽",
-                speaker: "Coach Mamadou",
-                contextQuote: "« Mesure la fraction du terrain de Koumassi parcourue lors de l'exercice de passes ! »",
-                dialogues: [
-                    { speaker: "Coach Mamadou", color: "bg-emerald-700", text: "« Avant le grand tournoi de Maracana de Koumassi, plaçons les plots d'entraînement aux bonnes fractions du terrain ! »" },
-                    { speaker: "Aya", color: "bg-pink-600", text: "« Plus qu'une étape avant le grand spectacle nocturne au Plateau ! »" }
-                ]
-            },
-            {
-                badge: "Chapitre 8 • Festival du Plateau",
-                location: "📍 Le Plateau • Abidjan",
-                env: "festival",
-                title: "Le Grand Final devant les Tours du Plateau",
-                avatar: "🎆",
-                speaker: "Le Vieux Griot",
-                contextQuote: "« Réussis cette ultime mesure au Plateau pour lancer le feu d'artifice sur la lagune ! »",
-                dialogues: [
-                    { speaker: "Le Vieux Griot", color: "bg-amber-600", text: "« Tout Abidjan est réuni au Plateau devant les tours illuminées ! Montrez votre talent de Maîtres des Fractions ! »" },
-                    { speaker: "Aya & Koffi", color: "bg-emerald-600", text: "« C'est parti pour le défi final d'Abidjan ! »" }
-                ]
-            }
-        ];
 
         function generateMission() {
             const denominators = [2, 3, 4, 5, 6, 8];
@@ -1105,9 +1444,9 @@
         }
 
         // =========================================================================
-        // 5. DESSIN DES PERSONNAGES ET DES DÉCORS URBAINS DÉTAILLÉS SUR CANVAS
+        // 7. DESSIN DES PERSONNAGES & DÉCORS (ABIDJAN CI vs OUAGADOUGOU BF)
         // =========================================================================
-        function drawKentePattern(c, x, y, w, h, palette) {
+        function drawWovenPattern(c, x, y, w, h, palette, isFasoDanFani = false) {
             c.save();
             c.beginPath();
             c.roundRect(x, y, w, h, 10);
@@ -1116,22 +1455,37 @@
             c.fillStyle = palette[0];
             c.fillRect(x, y, w, h);
 
-            const stripeH = 7;
-            for (let row = 0; row < Math.ceil(h / stripeH); row++) {
-                const sy = y + row * stripeH;
-                c.fillStyle = palette[(row + 1) % palette.length];
-                c.fillRect(x, sy, w, 3);
+            if (isFasoDanFani) {
+                // Rayures verticales et horizontales tissées Faso Dan Fani
+                const colW = 6;
+                for (let col = 0; col < Math.ceil(w / colW); col++) {
+                    c.fillStyle = palette[col % palette.length];
+                    c.fillRect(x + col * colW, y, colW - 1, h);
+                }
+                c.fillStyle = 'rgba(255, 255, 255, 0.35)';
+                for (let ry = y + 4; ry < y + h; ry += 8) {
+                    c.fillRect(x, ry, w, 2);
+                }
+            } else {
+                // Motifs Kente
+                const stripeH = 7;
+                for (let row = 0; row < Math.ceil(h / stripeH); row++) {
+                    const sy = y + row * stripeH;
+                    c.fillStyle = palette[(row + 1) % palette.length];
+                    c.fillRect(x, sy, w, 3);
 
-                c.fillStyle = palette[(row + 2) % palette.length];
-                for (let sx = x + (row % 2) * 6; sx < x + w; sx += 12) {
-                    c.fillRect(sx, sy + 1, 5, 5);
+                    c.fillStyle = palette[(row + 2) % palette.length];
+                    for (let sx = x + (row % 2) * 6; sx < x + w; sx += 12) {
+                        c.fillRect(sx, sy + 1, 5, 5);
+                    }
                 }
             }
             c.restore();
         }
 
         function drawVillageCharacter(c, x, y, role, now) {
-            const phase = role === 'aya' ? 1.1 : role === 'koffi' ? 2.3 : role === 'npc' ? 3.5 : 0;
+            const isBF = selectedCountry === 'bf';
+            const phase = role === 'girl' ? 1.1 : role === 'boy' ? 2.3 : role === 'npc' ? 3.5 : 0;
             const bounce = Math.sin(now * 0.0045 + phase) * 3;
             const headTilt = Math.sin(now * 0.003 + phase) * 0.055;
             const armWave = Math.sin(now * 0.0055 + phase) * 0.22;
@@ -1147,7 +1501,7 @@
             c.ellipse(0, 31 - bounce, 20, 5.5, 0, 0, Math.PI * 2);
             c.fill();
 
-            // Jambes & chaussures soignées
+            // Jambes & chaussures
             c.fillStyle = '#5c3317';
             c.fillRect(-10, 18, 7, 8);
             c.fillRect(3, 18, 7, 8);
@@ -1164,7 +1518,13 @@
             c.save();
             c.translate(-16, -6);
             c.rotate(-0.2 + armWave * 0.6);
-            c.fillStyle = role === 'griot' ? '#2563eb' : role === 'aya' ? '#f97316' : role === 'koffi' ? '#16a34a' : '#ea580c';
+            c.fillStyle = role === 'griot'
+                ? (isBF ? '#dc2626' : '#2563eb')
+                : role === 'girl'
+                    ? (isBF ? '#ef4444' : '#f97316')
+                    : role === 'boy'
+                        ? (isBF ? '#16a34a' : '#16a34a')
+                        : '#ea580c';
             c.strokeStyle = '#451a03';
             c.lineWidth = 2;
             c.beginPath();
@@ -1177,10 +1537,10 @@
             c.fill();
             c.restore();
 
-            // Torse / Vêtement inspiré de l'illustration
+            // Torse / Tenue traditionnelle adaptée au pays
             if (role === 'griot') {
-                c.fillStyle = '#2563eb';
-                c.strokeStyle = '#1e3a8a';
+                c.fillStyle = isBF ? '#dc2626' : '#2563eb';
+                c.strokeStyle = isBF ? '#7f1d1d' : '#1e3a8a';
                 c.lineWidth = 2.4;
                 c.beginPath();
                 c.moveTo(-16, -14);
@@ -1190,6 +1550,18 @@
                 c.closePath();
                 c.fill();
                 c.stroke();
+
+                if (isBF) {
+                    // Bandes Faso Dan Fani vertes et jaunes sur le boubou
+                    c.fillStyle = '#16a34a';
+                    c.fillRect(-19, 12, 38, 9);
+                    c.strokeStyle = '#facc15';
+                    c.lineWidth = 2;
+                    c.beginPath();
+                    c.moveTo(-18, 12);
+                    c.lineTo(18, 12);
+                    c.stroke();
+                }
 
                 c.fillStyle = '#facc15';
                 c.strokeStyle = '#b45309';
@@ -1204,26 +1576,29 @@
                 c.closePath();
                 c.fill();
                 c.stroke();
-
-                c.strokeStyle = '#fde047';
-                c.lineWidth = 2;
-                c.beginPath();
-                c.moveTo(-20, 17);
-                c.lineTo(20, 17);
-                c.stroke();
-            } else if (role === 'aya') {
-                c.fillStyle = '#6d28d9';
+            } else if (role === 'girl') {
+                // Aya (CI) ou Wendyam (BF)
+                c.fillStyle = isBF ? '#14532d' : '#6d28d9';
                 c.fillRect(-15, 11, 30, 11);
-                drawKentePattern(c, -16, -14, 32, 27, ['#f97316', '#facc15', '#dc2626', '#16a34a']);
+                drawWovenPattern(
+                    c, -16, -14, 32, 27,
+                    isBF ? ['#ef4444', '#facc15', '#16a34a', '#ffffff'] : ['#f97316', '#facc15', '#dc2626', '#16a34a'],
+                    isBF
+                );
                 c.strokeStyle = '#7c2d12';
                 c.lineWidth = 2.2;
                 c.beginPath();
                 c.roundRect(-16, -14, 32, 27, 9);
                 c.stroke();
-            } else if (role === 'koffi') {
-                c.fillStyle = '#1e3a8a';
+            } else if (role === 'boy') {
+                // Koffi (CI) ou Sidiki (BF)
+                c.fillStyle = isBF ? '#1e293b' : '#1e3a8a';
                 c.fillRect(-14, 12, 28, 10);
-                drawKentePattern(c, -16, -14, 32, 27, ['#16a34a', '#facc15', '#ef4444', '#15803d']);
+                drawWovenPattern(
+                    c, -16, -14, 32, 27,
+                    isBF ? ['#16a34a', '#ffffff', '#ef4444', '#facc15'] : ['#16a34a', '#facc15', '#ef4444', '#15803d'],
+                    isBF
+                );
                 c.fillStyle = '#facc15';
                 c.beginPath();
                 c.moveTo(-6, -14);
@@ -1237,7 +1612,11 @@
                 c.roundRect(-16, -14, 32, 27, 9);
                 c.stroke();
             } else {
-                drawKentePattern(c, -17, -14, 34, 34, ['#ea580c', '#fde047', '#0284c7']);
+                drawWovenPattern(
+                    c, -17, -14, 34, 34,
+                    isBF ? ['#dc2626', '#facc15', '#16a34a', '#ffffff'] : ['#ea580c', '#fde047', '#0284c7'],
+                    isBF
+                );
                 c.strokeStyle = '#451a03';
                 c.lineWidth = 2.2;
                 c.beginPath();
@@ -1245,11 +1624,17 @@
                 c.stroke();
             }
 
-            // Bras avant qui salue ou montre la règle
+            // Bras avant animé
             c.save();
             c.translate(16, -7);
             c.rotate(-0.35 - armWave);
-            c.fillStyle = role === 'griot' ? '#3b82f6' : role === 'aya' ? '#fb923c' : role === 'koffi' ? '#22c55e' : '#f97316';
+            c.fillStyle = role === 'griot'
+                ? (isBF ? '#ef4444' : '#3b82f6')
+                : role === 'girl'
+                    ? (isBF ? '#facc15' : '#fb923c')
+                    : role === 'boy'
+                        ? '#22c55e'
+                        : '#f97316';
             c.strokeStyle = '#451a03';
             c.lineWidth = 2;
             c.beginPath();
@@ -1279,10 +1664,12 @@
             c.fill();
             c.stroke();
 
-            // Cheveux arrière / Tresses d'Aya avec perles colorées animées
-            if (role === 'aya') {
+            // Tresses perlées de Aya / Wendyam
+            if (role === 'girl') {
                 const beadSwing = Math.sin(now * 0.006 + 0.8) * 2.5;
-                const beadColors = ['#ef4444', '#facc15', '#3b82f6', '#10b981'];
+                const beadColors = isBF
+                    ? ['#ef4444', '#facc15', '#16a34a', '#ffffff']
+                    : ['#ef4444', '#facc15', '#3b82f6', '#10b981'];
                 [-1, 1].forEach(side => {
                     c.save();
                     c.translate(side * 15, -4);
@@ -1314,37 +1701,67 @@
             c.stroke();
 
             // Pommettes douces
-            c.fillStyle = role === 'aya' ? 'rgba(244, 114, 182, 0.45)' : 'rgba(180, 83, 9, 0.35)';
+            c.fillStyle = role === 'girl' ? 'rgba(244, 114, 182, 0.45)' : 'rgba(180, 83, 9, 0.35)';
             c.beginPath();
             c.ellipse(-9.5, 4, 3.5, 2.2, 0, 0, Math.PI * 2);
             c.ellipse(9.5, 4, 3.5, 2.2, 0, 0, Math.PI * 2);
             c.fill();
 
-            // Coiffures et chapeaux détaillés
+            // Coiffures et chapeaux
             if (role === 'griot') {
                 c.fillStyle = '#cbd5e1';
                 c.fillRect(-16, -6, 3.5, 8);
                 c.fillRect(12.5, -6, 3.5, 8);
-                c.fillStyle = '#e0a938';
-                c.strokeStyle = '#78350f';
-                c.lineWidth = 2.2;
-                c.beginPath();
-                c.moveTo(-16, -9);
-                c.quadraticCurveTo(-14, -26, 0, -26);
-                c.quadraticCurveTo(14, -26, 16, -9);
-                c.closePath();
-                c.fill();
-                c.stroke();
-                c.strokeStyle = '#92400e';
-                c.lineWidth = 1.6;
-                c.beginPath();
-                c.moveTo(-13, -12);
-                c.lineTo(-7, -17);
-                c.lineTo(0, -12);
-                c.lineTo(7, -17);
-                c.lineTo(13, -12);
-                c.stroke();
 
+                if (isBF) {
+                    // Chapeau conique de Saponé sur le Canvas
+                    c.fillStyle = '#fde047';
+                    c.strokeStyle = '#92400e';
+                    c.lineWidth = 2;
+                    c.beginPath();
+                    c.ellipse(0, -11, 25, 5.5, 0, 0, Math.PI * 2);
+                    c.fill();
+                    c.stroke();
+
+                    c.fillStyle = '#facc15';
+                    c.beginPath();
+                    c.moveTo(-22, -11);
+                    c.lineTo(0, -30);
+                    c.lineTo(22, -11);
+                    c.closePath();
+                    c.fill();
+                    c.stroke();
+
+                    c.strokeStyle = '#dc2626';
+                    c.lineWidth = 2;
+                    c.beginPath();
+                    c.moveTo(-13, -18);
+                    c.lineTo(13, -18);
+                    c.stroke();
+                } else {
+                    // Chapeau Kufi doré (CI)
+                    c.fillStyle = '#e0a938';
+                    c.strokeStyle = '#78350f';
+                    c.lineWidth = 2.2;
+                    c.beginPath();
+                    c.moveTo(-16, -9);
+                    c.quadraticCurveTo(-14, -26, 0, -26);
+                    c.quadraticCurveTo(14, -26, 16, -9);
+                    c.closePath();
+                    c.fill();
+                    c.stroke();
+                    c.strokeStyle = '#92400e';
+                    c.lineWidth = 1.6;
+                    c.beginPath();
+                    c.moveTo(-13, -12);
+                    c.lineTo(-7, -17);
+                    c.lineTo(0, -12);
+                    c.lineTo(7, -17);
+                    c.lineTo(13, -12);
+                    c.stroke();
+                }
+
+                // Barbe blanche du Griot
                 c.fillStyle = '#e2e8f0';
                 c.strokeStyle = '#64748b';
                 c.lineWidth = 1.4;
@@ -1352,7 +1769,7 @@
                 c.arc(0, 7, 11, 0.1, Math.PI - 0.1);
                 c.fill();
                 c.stroke();
-            } else if (role === 'aya') {
+            } else if (role === 'girl') {
                 c.fillStyle = '#1e1b4b';
                 c.beginPath();
                 c.arc(0, -5, 16.5, Math.PI, 0);
@@ -1368,10 +1785,10 @@
                 c.fillStyle = '#facc15';
                 c.beginPath();
                 c.arc(-13, -10, 3.2, 0, Math.PI * 2);
-                c.fillStyle = '#ef4444';
+                c.fillStyle = isBF ? '#16a34a' : '#ef4444';
                 c.arc(13, -10, 3.2, 0, Math.PI * 2);
                 c.fill();
-            } else if (role === 'koffi') {
+            } else if (role === 'boy') {
                 c.fillStyle = '#1e1b4b';
                 c.beginPath();
                 c.arc(0, -6, 16.8, Math.PI * 0.95, Math.PI * 0.05);
@@ -1382,11 +1799,12 @@
                     c.fill();
                 }
             } else {
+                // Chapeau de paille / Saponé pour les commerçants & artisans
                 c.fillStyle = '#facc15';
                 c.strokeStyle = '#92400e';
                 c.lineWidth = 2;
                 c.beginPath();
-                c.ellipse(0, -13, 17, 7, -0.08, 0, Math.PI * 2);
+                c.ellipse(0, -13, 18, 7, -0.08, 0, Math.PI * 2);
                 c.fill();
                 c.stroke();
             }
@@ -1402,7 +1820,7 @@
             c.quadraticCurveTo(6, -9.5, 9, -7);
             c.stroke();
 
-            // Grands yeux expressifs avec reflets blancs
+            // Yeux avec clignement
             if (isBlinking) {
                 c.strokeStyle = '#1e1b4b';
                 c.lineWidth = 2.2;
@@ -1432,7 +1850,7 @@
                 c.fill();
             }
 
-            // Grand sourire joyeux avec dents blanches
+            // Grand sourire joyeux
             c.fillStyle = '#ffffff';
             c.strokeStyle = '#451a03';
             c.lineWidth = 1.6;
@@ -1447,13 +1865,14 @@
         }
 
         function drawCitySkyline(c, w, h, isNight) {
+            const isBF = selectedCountry === 'bf';
             const buildings = [
-                { x: 0.04, bw: 0.11, bh: 0.42, color: isNight ? '#1e293b' : '#94a3b8' },
-                { x: 0.16, bw: 0.13, bh: 0.56, color: isNight ? '#0f172a' : '#64748b' },
-                { x: 0.31, bw: 0.10, bh: 0.38, color: isNight ? '#1e293b' : '#94a3b8' },
-                { x: 0.43, bw: 0.14, bh: 0.62, color: isNight ? '#0f172a' : '#475569' },
-                { x: 0.59, bw: 0.11, bh: 0.46, color: isNight ? '#1e293b' : '#64748b' },
-                { x: 0.72, bw: 0.12, bh: 0.52, color: isNight ? '#0f172a' : '#94a3b8' }
+                { x: 0.04, bw: 0.11, bh: 0.42, color: isNight ? '#1e293b' : (isBF ? '#d97706' : '#94a3b8') },
+                { x: 0.16, bw: 0.13, bh: 0.56, color: isNight ? '#0f172a' : (isBF ? '#b45309' : '#64748b') },
+                { x: 0.31, bw: 0.10, bh: 0.38, color: isNight ? '#1e293b' : (isBF ? '#ea580c' : '#94a3b8') },
+                { x: 0.43, bw: 0.14, bh: 0.62, color: isNight ? '#0f172a' : (isBF ? '#92400e' : '#475569') },
+                { x: 0.59, bw: 0.11, bh: 0.46, color: isNight ? '#1e293b' : (isBF ? '#d97706' : '#64748b') },
+                { x: 0.72, bw: 0.12, bh: 0.52, color: isNight ? '#0f172a' : (isBF ? '#b45309' : '#94a3b8') }
             ];
 
             const baseLine = h * 0.78;
@@ -1496,24 +1915,73 @@
                     }
                 }
             });
+
+            // Monument des Martyrs de Ouagadougou emblématique en arrière-plan pour le Burkina Faso
+            if (isBF) {
+                const mx = w * 0.50;
+                const my = baseLine;
+                c.save();
+                c.strokeStyle = isNight ? '#fde047' : '#fef3c7';
+                c.lineWidth = 6;
+                c.beginPath();
+                c.moveTo(mx - 42, my);
+                c.quadraticCurveTo(mx, my - h * 0.58, mx + 42, my);
+                c.stroke();
+
+                c.strokeStyle = '#dc2626';
+                c.lineWidth = 3;
+                c.beginPath();
+                c.moveTo(mx - 34, my);
+                c.quadraticCurveTo(mx, my - h * 0.48, mx + 34, my);
+                c.stroke();
+
+                // Étoile dorée au sommet de l'arche
+                c.fillStyle = '#facc15';
+                c.beginPath();
+                c.arc(mx, my - h * 0.31, 6, 0, Math.PI * 2);
+                c.fill();
+                c.restore();
+            }
         }
 
-        function drawUrbanPalm(c, x, groundY, scale = 1) {
+        function drawUrbanTree(c, x, groundY, scale = 1) {
+            const isBF = selectedCountry === 'bf';
             c.save();
             c.translate(x, groundY);
             c.scale(scale, scale);
-            c.fillStyle = '#78350f';
-            c.fillRect(-4, -56, 8, 56);
-            c.fillStyle = '#16a34a';
-            for (let a = -2; a <= 2; a++) {
+            if (isBF) {
+                // Baobab / Karité sahélien
+                c.fillStyle = '#78350f';
                 c.beginPath();
-                c.ellipse(a * 12, -58 + Math.abs(a) * 3, 18, 6, a * 0.35, 0, Math.PI * 2);
+                c.moveTo(-9, 0);
+                c.lineTo(-5, -45);
+                c.lineTo(5, -45);
+                c.lineTo(9, 0);
+                c.closePath();
                 c.fill();
+
+                c.fillStyle = '#15803d';
+                c.beginPath();
+                c.arc(-14, -48, 15, 0, Math.PI * 2);
+                c.arc(14, -48, 15, 0, Math.PI * 2);
+                c.arc(0, -56, 18, 0, Math.PI * 2);
+                c.fill();
+            } else {
+                // Palmier urbain d'Abidjan
+                c.fillStyle = '#78350f';
+                c.fillRect(-4, -56, 8, 56);
+                c.fillStyle = '#16a34a';
+                for (let a = -2; a <= 2; a++) {
+                    c.beginPath();
+                    c.ellipse(a * 12, -58 + Math.abs(a) * 3, 18, 6, a * 0.35, 0, Math.PI * 2);
+                    c.fill();
+                }
             }
             c.restore();
         }
 
         function drawEnvironmentScene(c, w, h, envType, now) {
+            const isBF = selectedCountry === 'bf';
             const isNight = envType === 'festival';
             const charScale = h < 180 ? 0.72 : 1;
 
@@ -1522,6 +1990,9 @@
             if (isNight) {
                 skyGrad.addColorStop(0, '#0f172a');
                 skyGrad.addColorStop(1, '#1e1b4b');
+            } else if (isBF) {
+                skyGrad.addColorStop(0, '#38bdf8');
+                skyGrad.addColorStop(1, '#fed7aa');
             } else if (envType === 'bridge') {
                 skyGrad.addColorStop(0, '#38bdf8');
                 skyGrad.addColorStop(1, '#fef3c7');
@@ -1547,25 +2018,28 @@
                     c.fill();
                 }
             } else {
-                c.fillStyle = '#fde047';
+                c.fillStyle = isBF ? '#facc15' : '#fde047';
                 c.beginPath();
                 c.arc(w * 0.88, h * 0.18, 22 * charScale, 0, Math.PI * 2);
                 c.fill();
             }
 
-            // 2. Gratte-ciel et tours modernes en arrière-plan
+            // 2. Gratte-ciel + Monument des Martyrs si BF
             drawCitySkyline(c, w, h, isNight);
 
-            // 3. Décors urbains spécifiques à chaque quartier
+            // 3. Décors urbains spécifiques à chaque chapitre
             if (envType === 'bridge') {
-                c.fillStyle = '#0284c7';
-                c.fillRect(0, h * 0.64, w, h * 0.18);
+                if (!isBF) {
+                    // Lagune Ébrié (Abidjan)
+                    c.fillStyle = '#0284c7';
+                    c.fillRect(0, h * 0.64, w, h * 0.18);
+                }
                 c.fillStyle = '#334155';
                 c.fillRect(0, h * 0.56, w, 10);
                 [w * 0.25, w * 0.55].forEach(px => {
                     c.fillStyle = '#f8fafc';
                     c.fillRect(px - 5, h * 0.22, 10, h * 0.44);
-                    c.strokeStyle = '#facc15';
+                    c.strokeStyle = isBF ? '#16a34a' : '#facc15';
                     c.lineWidth = 1.6;
                     for (let k = 1; k <= 4; k++) {
                         c.beginPath();
@@ -1588,26 +2062,46 @@
                 c.stroke();
                 c.setLineDash([]);
 
+                // Véhicule emblématique : Taxi Vert de Ouagadougou (BF) vs Gbaka Orange (CI)
                 const gx = ((now * 0.04) % (w + 120)) - 90;
-                c.fillStyle = '#f97316';
-                c.beginPath();
-                c.roundRect(gx, h * 0.60, 74, 34, 8);
-                c.fill();
-                c.fillStyle = '#fde047';
-                c.fillRect(gx, h * 0.74, 74, 6);
-                c.fillStyle = '#bae6fd';
-                c.fillRect(gx + 8, h * 0.63, 18, 12);
-                c.fillRect(gx + 32, h * 0.63, 18, 12);
-                c.fillStyle = '#0f172a';
-                c.beginPath();
-                c.arc(gx + 16, h * 0.78, 7, 0, Math.PI * 2);
-                c.arc(gx + 58, h * 0.78, 7, 0, Math.PI * 2);
-                c.fill();
+                if (isBF) {
+                    // Taxi vert emblématique de Ouaga
+                    c.fillStyle = '#16a34a';
+                    c.beginPath();
+                    c.roundRect(gx, h * 0.62, 72, 28, 8);
+                    c.fill();
+                    c.fillStyle = '#facc15';
+                    c.fillRect(gx + 26, h * 0.58, 20, 5);
+                    c.fillStyle = '#bae6fd';
+                    c.fillRect(gx + 10, h * 0.64, 18, 10);
+                    c.fillRect(gx + 34, h * 0.64, 18, 10);
+                    c.fillStyle = '#0f172a';
+                    c.beginPath();
+                    c.arc(gx + 16, h * 0.78, 7, 0, Math.PI * 2);
+                    c.arc(gx + 56, h * 0.78, 7, 0, Math.PI * 2);
+                    c.fill();
+                } else {
+                    // Gbaka orange d'Abidjan
+                    c.fillStyle = '#f97316';
+                    c.beginPath();
+                    c.roundRect(gx, h * 0.60, 74, 34, 8);
+                    c.fill();
+                    c.fillStyle = '#fde047';
+                    c.fillRect(gx, h * 0.74, 74, 6);
+                    c.fillStyle = '#bae6fd';
+                    c.fillRect(gx + 8, h * 0.63, 18, 12);
+                    c.fillRect(gx + 32, h * 0.63, 18, 12);
+                    c.fillStyle = '#0f172a';
+                    c.beginPath();
+                    c.arc(gx + 16, h * 0.78, 7, 0, Math.PI * 2);
+                    c.arc(gx + 58, h * 0.78, 7, 0, Math.PI * 2);
+                    c.fill();
+                }
             } else if (envType === 'market') {
-                drawUrbanPalm(c, w * 0.08, h * 0.78, 0.85 * charScale);
+                drawUrbanTree(c, w * 0.08, h * 0.78, 0.85 * charScale);
                 c.fillStyle = '#92400e';
                 c.fillRect(w * 0.14, h * 0.64, 110, 26);
-                c.fillStyle = '#ef4444';
+                c.fillStyle = isBF ? '#16a34a' : '#ef4444';
                 c.beginPath();
                 c.arc(w * 0.24, h * 0.54, 42 * charScale, Math.PI, 0);
                 c.fill();
@@ -1623,17 +2117,17 @@
                 }
             } else if (envType === 'maquis') {
                 c.fillStyle = '#fef3c7';
-                c.fillRect(w * 0.10, h * 0.50, 125, 42);
-                c.fillStyle = '#ea580c';
-                c.fillRect(w * 0.10, h * 0.44, 125, 14);
+                c.fillRect(w * 0.10, h * 0.50, 132, 42);
+                c.fillStyle = isBF ? '#dc2626' : '#ea580c';
+                c.fillRect(w * 0.10, h * 0.44, 132, 14);
                 c.fillStyle = '#ffffff';
                 c.font = 'bold 10px Fredoka, sans-serif';
-                c.fillText('MAQUIS CHEZ FATOU', w * 0.12, h * 0.49);
+                c.fillText(isBF ? 'MAQUIS CHEZ MARIAM' : 'MAQUIS CHEZ FATOU', w * 0.115, h * 0.49);
             } else if (envType === 'studio') {
                 c.fillStyle = '#1e293b';
                 c.fillRect(w * 0.12, h * 0.52, 34, 46);
                 c.fillRect(w * 0.36, h * 0.52, 34, 46);
-                c.fillStyle = '#38bdf8';
+                c.fillStyle = isBF ? '#facc15' : '#38bdf8';
                 c.beginPath();
                 c.arc(w * 0.12 + 17, h * 0.59, 8, 0, Math.PI * 2);
                 c.arc(w * 0.12 + 17, h * 0.72, 10, 0, Math.PI * 2);
@@ -1653,15 +2147,15 @@
                 c.fill();
                 c.stroke();
             } else {
-                drawUrbanPalm(c, w * 0.10, h * 0.78, 0.9 * charScale);
-                drawUrbanPalm(c, w * 0.45, h * 0.78, 0.75 * charScale);
+                drawUrbanTree(c, w * 0.10, h * 0.78, 0.9 * charScale);
+                drawUrbanTree(c, w * 0.45, h * 0.78, 0.75 * charScale);
             }
 
             // 4. Trottoir pavé urbain au premier plan
             if (envType !== 'stadium') {
-                c.fillStyle = isNight ? '#334155' : '#cbd5e1';
+                c.fillStyle = isNight ? '#334155' : (isBF ? '#d6d3d1' : '#cbd5e1');
                 c.fillRect(0, h * 0.78, w, h * 0.22);
-                c.fillStyle = '#f59e0b';
+                c.fillStyle = isBF ? '#dc2626' : '#f59e0b';
                 c.fillRect(0, h * 0.78, w, 5);
             }
 
@@ -1680,7 +2174,9 @@
 
             // 5. Guirlandes de fête pour le final
             if (isNight) {
-                const fColors = ['#ef4444', '#facc15', '#10b981', '#38bdf8'];
+                const fColors = isBF
+                    ? ['#ef4444', '#facc15', '#16a34a', '#ffffff']
+                    : ['#ef4444', '#facc15', '#10b981', '#38bdf8'];
                 for (let f = 1; f <= 5; f++) {
                     const fx = w * (0.12 + f * 0.14);
                     const fy = h * 0.26 + Math.sin(now * 0.005 + f) * 5;
@@ -1691,7 +2187,7 @@
                 }
             }
 
-            // 6. Mise en scène des personnages sur l'avenue
+            // 6. Mise en scène des personnages
             c.save();
             if (charScale < 1) {
                 c.translate(0, h * 0.22);
@@ -1702,13 +2198,13 @@
             } else {
                 drawVillageCharacter(c, w * 0.26, h * 0.70, 'npc', now);
             }
-            drawVillageCharacter(c, w * 0.62, h * 0.72, 'aya', now);
-            drawVillageCharacter(c, w * 0.78, h * 0.72, 'koffi', now);
+            drawVillageCharacter(c, w * 0.62, h * 0.72, 'girl', now);
+            drawVillageCharacter(c, w * 0.78, h * 0.72, 'boy', now);
             c.restore();
         }
 
         // =========================================================================
-        // 6. DIAPORAMA ANIMÉ D'INTRODUCTION (DÉFILEMENT MANUEL)
+        // 8. DIAPORAMA ANIMÉ D'INTRODUCTION (DÉFILEMENT MANUEL)
         // =========================================================================
         const sceneCounterEl = document.getElementById('scene-counter');
         const speakerBadgeEl = document.getElementById('speaker-badge');
@@ -1716,27 +2212,6 @@
         const prevSceneBtn = document.getElementById('prev-scene-btn');
         const nextSceneBtn = document.getElementById('next-scene-btn');
         const slideDots = document.querySelectorAll('.slide-dot');
-
-        const INTRO_SCENES = [
-            {
-                speaker: "Le Vieux Griot 🪘",
-                badgeColor: "bg-amber-600",
-                env: "tailor",
-                dialogue: "« Bienvenue à Abidjan ! Entre la lagune Ébrié et les tours du Plateau, Aya et Koffi préparent le grand festival de la ville ! »"
-            },
-            {
-                speaker: "Aya & Koffi 👧🏾👦🏾",
-                badgeColor: "bg-sky-600",
-                env: "boulevard",
-                dialogue: "« D'Adjamé et Treichville jusqu'à Yopougon, Cocody et le Pont HKB, tout Abidjan a besoin de mesures exactes ! »"
-            },
-            {
-                speaker: "Le Vieux Griot ✨",
-                badgeColor: "bg-emerald-600",
-                env: "festival",
-                dialogue: "« Grâce à ma Règle Magique graduée et aux signes < , = , >, relevez les 8 défis des quartiers d'Abidjan ! »"
-            }
-        ];
 
         let introActive = false;
         let currentSceneIdx = 0;
@@ -1762,9 +2237,10 @@
 
         function loadIntroScene(idx) {
             currentSceneIdx = idx;
-            const scene = INTRO_SCENES[idx];
+            const slides = COUNTRY_DATA[selectedCountry].introSlides;
+            const scene = slides[idx];
 
-            sceneCounterEl.textContent = `Slide ${idx + 1} / ${INTRO_SCENES.length}`;
+            sceneCounterEl.textContent = `Slide ${idx + 1} / ${slides.length}`;
             speakerBadgeEl.textContent = scene.speaker;
             speakerBadgeEl.className = `${scene.badgeColor} text-white text-[11px] sm:text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full`;
             cinematicDialogueEl.textContent = scene.dialogue;
@@ -1775,7 +2251,7 @@
                 prevSceneBtn.classList.remove('hidden');
             }
 
-            nextSceneBtn.textContent = idx === INTRO_SCENES.length - 1 ? "Commencer 🚀" : "Suivant ➡️";
+            nextSceneBtn.textContent = idx === slides.length - 1 ? "Commencer 🚀" : "Suivant ➡️";
 
             slideDots.forEach((dot, i) => {
                 if (i === idx) {
@@ -1803,11 +2279,12 @@
             const h = introCanvas.height;
             introCtx.clearRect(0, 0, w, h);
 
-            const currentEnv = INTRO_SCENES[currentSceneIdx].env || 'tailor';
+            const slides = COUNTRY_DATA[selectedCountry].introSlides;
+            const currentEnv = slides[currentSceneIdx].env || 'tailor';
             drawEnvironmentScene(introCtx, w, h, currentEnv, now);
 
             if (currentSceneIdx === 1) {
-                introCtx.fillStyle = '#0284c7';
+                introCtx.fillStyle = selectedCountry === 'bf' ? '#dc2626' : '#0284c7';
                 introCtx.font = 'bold 20px Fredoka, sans-serif';
                 introCtx.textAlign = 'center';
                 introCtx.fillText('1/4  •  2/3  •  3/4', w * 0.68, h * 0.38 + Math.sin(now * 0.006) * 4);
@@ -1822,7 +2299,7 @@
         }
 
         // =========================================================================
-        // 7. ANIMATION DES SCÈNES ENTRE LES MISSIONS (INTERLUDE)
+        // 9. ANIMATION DES SCÈNES ENTRE LES MISSIONS (INTERLUDE)
         // =========================================================================
         let interludeActive = false;
         let interludeAnimFrame = null;
@@ -1840,7 +2317,8 @@
         function showStoryInterlude(missionIdx) {
             resetAllDragStates();
             clearSelectedToken();
-            const chapter = CHAPTER_SCENARIOS[missionIdx % CHAPTER_SCENARIOS.length];
+            const chapters = COUNTRY_DATA[selectedCountry].chapters;
+            const chapter = chapters[missionIdx % chapters.length];
             gameScreen.classList.add('hidden');
             storyInterludeScreen.classList.remove('hidden');
 
@@ -1874,7 +2352,7 @@
         }
 
         // =========================================================================
-        // 8. DÉROULEMENT D'UNE MISSION (DÉFI 1 PUIS DÉFI 2)
+        // 10. DÉROULEMENT D'UNE MISSION (DÉFI 1 PUIS DÉFI 2)
         // =========================================================================
         const startScreen = document.getElementById('start-screen');
         const introCinematicScreen = document.getElementById('intro-cinematic-screen');
@@ -1947,9 +2425,6 @@
             loadMission();
         }
 
-        // -------------------------------------------------------------------------
-        // DÉFI 1 : PLACER LA FRACTION SUR LA RÈGLE GRADUÉE
-        // -------------------------------------------------------------------------
         function loadMission() {
             resetAllDragStates();
             clearSelectedToken();
@@ -1957,7 +2432,8 @@
             missionHadError = false;
             stepCompleted = false;
 
-            const chapter = CHAPTER_SCENARIOS[currentMissionIndex % CHAPTER_SCENARIOS.length];
+            const chapters = COUNTRY_DATA[selectedCountry].chapters;
+            const chapter = chapters[currentMissionIndex % chapters.length];
             document.getElementById('mission-context-avatar').textContent = chapter.avatar;
             document.getElementById('mission-context-speaker').textContent = `${chapter.badge} • ${chapter.speaker} :`;
             document.getElementById('mission-context-quote').textContent = chapter.contextQuote;
@@ -2080,9 +2556,6 @@
             }
         }
 
-        // -------------------------------------------------------------------------
-        // DÉFI 2 : COMPARER AVEC < , = OU > PAR DRAG & DROP
-        // -------------------------------------------------------------------------
         function startChallenge2() {
             resetAllDragStates();
             clearSelectedToken();
@@ -2217,15 +2690,31 @@
         }
 
         // =========================================================================
-        // 9. BOUTONS PRINCIPAUX
+        // 11. ÉVÉNEMENTS DES BOUTONS PRINCIPAUX & SÉLECTEUR DE PAYS
         // =========================================================================
+        document.getElementById('select-ci-btn').addEventListener('click', () => {
+            audio.init();
+            audio.playBalafon(523.25, 0, 0.14);
+            applyCountryTheme('ci');
+        });
+
+        document.getElementById('select-bf-btn').addEventListener('click', () => {
+            audio.init();
+            audio.playBalafon(659.25, 0, 0.14);
+            applyCountryTheme('bf');
+        });
+
+        document.getElementById('change-country-btn').addEventListener('click', returnToCountryHome);
+        document.getElementById('victory-home-btn').addEventListener('click', returnToCountryHome);
+
         document.getElementById('start-btn').addEventListener('click', startIntroCinematic);
         document.getElementById('skip-intro-btn').addEventListener('click', finishIntroAndStartGame);
         prevSceneBtn.addEventListener('click', () => {
             if (currentSceneIdx > 0) loadIntroScene(currentSceneIdx - 1);
         });
         nextSceneBtn.addEventListener('click', () => {
-            if (currentSceneIdx + 1 < INTRO_SCENES.length) {
+            const slides = COUNTRY_DATA[selectedCountry].introSlides;
+            if (currentSceneIdx + 1 < slides.length) {
                 loadIntroScene(currentSceneIdx + 1);
             } else {
                 finishIntroAndStartGame();
@@ -2250,6 +2739,9 @@
             audio.muted = !audio.muted;
             e.target.textContent = audio.muted ? '🔇' : '🔊';
         });
+
+        // Initialisation par défaut sur Côte d'Ivoire
+        applyCountryTheme('ci');
     </script>
 </body>
 </html>
