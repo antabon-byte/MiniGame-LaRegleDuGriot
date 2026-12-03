@@ -167,6 +167,67 @@
             background-color: #e0f2fe !important;
             cursor: pointer;
         }
+        /* Mise en avant et grisage pédagogique durant le Tutoriel (Mission 1) */
+        .tuto-dimmed {
+            filter: grayscale(100%) opacity(0.38);
+            transition: all 0.25s ease;
+        }
+        .tuto-dimmed-token {
+            filter: grayscale(100%) opacity(0.35);
+            transform: scale(0.92);
+            pointer-events: none;
+            transition: all 0.25s ease;
+        }
+        @keyframes tutoTokenSpotlight {
+            0%, 100% {
+                transform: scale(1.06) translateY(0px);
+                box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.35), 0 12px 24px rgba(16, 185, 129, 0.28);
+            }
+            50% {
+                transform: scale(1.13) translateY(-4px);
+                box-shadow: 0 0 0 9px rgba(16, 185, 129, 0.15), 0 16px 28px rgba(16, 185, 129, 0.42);
+            }
+        }
+        .tuto-token-focus {
+            animation: tutoTokenSpotlight 1.35s infinite ease-in-out !important;
+            z-index: 20;
+        }
+        @keyframes tutoTargetGlow {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.75), 0 0 14px rgba(16, 185, 129, 0.5);
+                border-color: #059669;
+                background-color: #ecfdf5;
+                transform: scale(1.03);
+            }
+            50% {
+                box-shadow: 0 0 0 10px rgba(16, 185, 129, 0), 0 0 22px rgba(16, 185, 129, 0.75);
+                border-color: #10b981;
+                background-color: #d1fae5;
+                transform: scale(1.09);
+            }
+        }
+        .tuto-target-highlight {
+            animation: tutoTargetGlow 1.3s infinite ease-in-out !important;
+            border-width: 4px !important;
+            border-style: dashed !important;
+        }
+        @keyframes tutoHandBounce {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-6px) scale(1.06); }
+        }
+        .tuto-pointer-badge {
+            animation: tutoHandBounce 1.1s infinite ease-in-out;
+            pointer-events: none;
+        }
+        @keyframes tutoDragSlideUp {
+            0% { transform: translateY(10px) scale(0.95); opacity: 0.5; }
+            50% { transform: translateY(-10px) scale(1.08); opacity: 1; }
+            100% { transform: translateY(10px) scale(0.95); opacity: 0.5; }
+        }
+        .tuto-drag-arrow {
+            animation: tutoDragSlideUp 1.3s infinite ease-in-out;
+            pointer-events: none;
+        }
         @keyframes popIn {
             0% { transform: scale(0.82); opacity: 0; }
             75% { transform: scale(1.04); opacity: 1; }
@@ -474,6 +535,7 @@
                 <div class="bg-white/95 border-2 border-amber-400 px-2 py-1 sm:px-3 sm:py-1.5 rounded-full shadow-sm flex items-center gap-1">
                     <span class="text-sm sm:text-lg">🐚</span>
                     <span id="live-score" class="title-font font-bold text-amber-950 text-sm sm:text-lg">0</span>
+                    <span class="title-font font-bold text-amber-700/80 text-xs sm:text-sm">/ 800</span>
                 </div>
                 <button id="change-country-btn" title="Changer de pays" aria-label="Changer de pays" class="bg-white/95 border-2 border-amber-400 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-full shadow-sm text-xs sm:text-sm font-extrabold text-amber-950 cursor-pointer flex items-center gap-1">
                     <span id="active-country-badge">🇨🇮 CI</span>
@@ -499,23 +561,25 @@
         <!-- Carte centrale de Mission -->
         <div class="w-full bg-white/95 border-3 sm:border-4 border-amber-400 rounded-2xl sm:rounded-3xl shadow-xl p-2.5 sm:p-6 my-auto flex flex-col items-center text-center relative">
 
-            <!-- Bandeau de contexte narratif de la mission en cours -->
-            <div id="mission-context-bar" class="w-full bg-amber-50 border-2 border-amber-200 rounded-xl sm:rounded-2xl px-2.5 py-1.5 sm:px-3.5 sm:py-2 mb-2 sm:mb-3 flex items-center gap-2 sm:gap-3 text-left">
-                <span id="mission-context-avatar" class="text-xl sm:text-3xl shrink-0">🪘</span>
-                <div class="text-[11px] sm:text-sm leading-tight sm:leading-snug">
-                    <span id="mission-context-speaker" class="font-extrabold text-amber-800 uppercase block">Atelier :</span>
-                    <span id="mission-context-quote" class="font-bold text-amber-950">« Mesure l'étoffe sur la règle ! »</span>
+            <!-- En-tête ultra-épuré : Badge étape + Bouton Aide séparé + Passer le tuto -->
+            <div class="w-full flex items-center justify-between gap-1.5 mb-2 sm:mb-3">
+                <div id="mission-step-badge" class="bg-amber-100 border-2 border-amber-400 text-amber-950 font-extrabold text-[11px] sm:text-sm uppercase tracking-wider px-3 py-0.5 sm:px-4 sm:py-1 rounded-full">
+                    Mission 1/8 • 1/2
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <button id="open-help-btn" type="button" class="btn-3d bg-sky-100 hover:bg-sky-200 border-2 border-sky-400 text-sky-950 font-extrabold text-[11px] sm:text-xs px-2.5 py-1 rounded-full shadow-sm cursor-pointer">
+                        💡 Aide
+                    </button>
+                    <button id="skip-tuto-btn" type="button" class="hidden btn-3d bg-white hover:bg-emerald-50 border-2 border-emerald-400 text-emerald-800 font-extrabold text-[11px] sm:text-xs px-2.5 py-1 rounded-full shadow-sm cursor-pointer">
+                        Passer ⏭️
+                    </button>
                 </div>
             </div>
 
-            <!-- Badge d'étape de la mission -->
-            <div id="mission-step-badge" class="bg-amber-100 border-2 border-amber-400 text-amber-950 font-extrabold text-[11px] sm:text-sm uppercase tracking-wider px-3 py-0.5 sm:px-4 sm:py-1 rounded-full mb-1.5 sm:mb-2">
-                Mission 1 • Défi 1/2 : Place la fraction sur la règle
-            </div>
-
-            <!-- Consigne claire -->
-            <p id="mission-instruction" class="title-font text-base sm:text-2xl font-bold text-amber-950 mb-2 sm:mb-4 leading-snug">
-                Glisse et dépose la fraction sur la bonne graduation de la règle !
+            <!-- Consigne minimale -->
+            <p id="mission-instruction" class="title-font text-lg sm:text-3xl font-bold text-amber-950 mb-2 sm:mb-4 leading-snug">
+                Place <span class="text-amber-600 underline mx-1">3/4</span> sur la règle
             </p>
 
             <!-- ========================================================== -->
@@ -523,7 +587,11 @@
             <!-- ========================================================== -->
             <div id="challenge1-area" class="w-full flex flex-col items-center">
 
-                <div class="min-h-[76px] sm:min-h-[112px] flex items-center justify-center mb-2 sm:mb-6">
+                <div class="min-h-[82px] sm:min-h-[118px] flex items-center justify-center mb-2 sm:mb-6 relative">
+                    <!-- Indicateur minimal du tutoriel pointant vers le jeton fraction -->
+                    <div id="tuto-token-hint" class="hidden tuto-pointer-badge absolute -top-5 sm:-top-6 z-20 bg-emerald-600 text-white text-[10px] sm:text-xs font-extrabold px-2.5 py-0.5 rounded-full shadow-md whitespace-nowrap">
+                        ✋ Glisse
+                    </div>
                     <div id="fraction-source-slot" class="w-20 h-22 sm:w-24 sm:h-28 rounded-2xl border-2 sm:border-3 border-dashed border-amber-300 bg-amber-50/70 flex items-center justify-center p-1">
                     </div>
                 </div>
@@ -531,11 +599,11 @@
                 <!-- RÈGLE GRADUÉE EN BAS -->
                 <div class="w-full bg-amber-50 border-2 sm:border-3 border-amber-300 rounded-xl sm:rounded-2xl p-2 sm:p-5">
                     <div class="flex items-center justify-between text-[11px] sm:text-xs font-extrabold text-amber-800 uppercase mb-1 sm:mb-2 px-1">
-                        <span id="ruler-item-title">Règle graduée (<span id="ruler-parts-label">4 parts égales</span>)</span>
+                        <span>Parts : <span id="ruler-parts-label">4</span></span>
                         <span>0 ➔ <span id="ruler-max-label">1</span></span>
                     </div>
 
-                    <div class="relative w-full pt-8 pb-6 sm:pt-10 sm:pb-8 px-2.5 sm:px-5">
+                    <div id="ruler-interactive-wrapper" class="relative w-full pt-8 pb-6 sm:pt-10 sm:pb-8 px-2.5 sm:px-5">
                         <div id="ruler-segments-bar" class="w-full h-9 sm:h-12 bg-white border-3 sm:border-4 border-amber-900 rounded-xl overflow-hidden flex shadow-inner">
                         </div>
                         <div id="ruler-drop-markers" class="relative w-full h-0">
@@ -549,14 +617,20 @@
             <!-- ========================================================== -->
             <div id="challenge2-area" class="hidden w-full flex flex-col items-center animate-pop">
 
-                <div class="w-full max-w-xl bg-amber-50 border-2 sm:border-3 border-amber-300 rounded-xl sm:rounded-2xl p-2.5 sm:p-6 mb-3 sm:mb-5 flex items-center justify-around gap-1.5 sm:gap-4">
+                <div class="w-full max-w-xl bg-amber-50 border-2 sm:border-3 border-amber-300 rounded-xl sm:rounded-2xl p-2.5 sm:p-6 pt-6 sm:pt-8 mb-2 sm:mb-3 flex items-center justify-around gap-1.5 sm:gap-4 relative">
                     <div class="flex flex-col items-center">
                         <div id="compare-left-display" class="bg-white border-2 sm:border-3 border-amber-500 rounded-xl sm:rounded-2xl px-3.5 py-2 sm:px-5 sm:py-3 shadow-sm mb-1.5 sm:mb-2"></div>
                         <div id="compare-left-bar" class="w-20 sm:w-32 h-3.5 sm:h-4 bg-white border-2 border-amber-800 rounded-full overflow-hidden flex"></div>
                     </div>
 
-                    <div id="operator-drop-zone" class="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl border-3 sm:border-4 border-dashed border-sky-500 bg-sky-50 flex items-center justify-center title-font text-3xl sm:text-5xl font-bold text-sky-400 transition-all">
-                        ?
+                    <div class="relative flex flex-col items-center">
+                        <!-- Étiquette courte "🎯 Ici" pour le tutoriel -->
+                        <div id="tuto-op-drop-hint" class="hidden tuto-pointer-badge absolute -top-7 sm:-top-8 z-30 bg-emerald-600 text-white text-[10px] sm:text-xs font-extrabold px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full shadow-lg whitespace-nowrap border border-white">
+                            🎯 Ici
+                        </div>
+                        <div id="operator-drop-zone" class="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl border-3 sm:border-4 border-dashed border-sky-500 bg-sky-50 flex items-center justify-center title-font text-3xl sm:text-5xl font-bold text-sky-400 transition-all">
+                            ?
+                        </div>
                     </div>
 
                     <div class="flex flex-col items-center">
@@ -565,8 +639,18 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-2 sm:gap-5 w-full max-w-md">
-                    <div class="flex flex-col items-center">
+                <!-- Flèche visuelle minimaliste (Tutoriel Défi 2 uniquement) -->
+                <div id="tuto-drag-track-2" class="hidden w-full max-w-md flex items-center justify-start pl-10 sm:pl-16 mb-0.5">
+                    <div class="tuto-drag-arrow bg-purple-100 border-2 border-purple-400 text-purple-900 text-xs font-extrabold px-2.5 py-0.5 rounded-full shadow-sm">
+                        ⬆️ Glisse vers « ? »
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 sm:gap-5 w-full max-w-md pt-3 sm:pt-4">
+                    <div class="flex flex-col items-center relative">
+                        <div id="tuto-op-less-hint" class="hidden tuto-pointer-badge absolute -top-6 z-20 bg-purple-600 text-white text-[10px] sm:text-xs font-extrabold px-2.5 py-0.5 rounded-full shadow-md whitespace-nowrap border border-white">
+                            ✋ Glisse
+                        </div>
                         <div data-op="<" class="operator-token draggable-token w-16 h-16 sm:w-24 sm:h-24 bg-white border-3 sm:border-4 border-purple-500 rounded-xl sm:rounded-2xl shadow-md flex flex-col items-center justify-center">
                             <span class="title-font text-3xl sm:text-5xl font-bold text-purple-700 leading-none">&lt;</span>
                             <span class="text-[10px] sm:text-[11px] font-extrabold text-purple-900 uppercase mt-0.5 sm:mt-1">Inférieur</span>
@@ -589,19 +673,54 @@
                 </div>
             </div>
 
-            <!-- Message de retour pédagogique -->
+            <!-- Message de retour court -->
             <div id="feedback-banner" class="hidden mt-2.5 sm:mt-4 px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-xl sm:rounded-2xl font-extrabold text-xs sm:text-lg leading-snug"></div>
 
             <!-- Bouton d'action -->
             <div id="next-action-wrap" class="hidden mt-2.5 sm:mt-4">
                 <button id="next-action-btn" class="btn-3d btn-green title-font text-base sm:text-2xl font-bold px-6 py-2 sm:px-8 sm:py-3 rounded-xl sm:rounded-2xl cursor-pointer animate-pop">
-                    Continuer ➡️
+                    Suivant ➡️
                 </button>
             </div>
         </div>
 
         <div class="h-1"></div>
     </section>
+
+    <!-- ============================================================== -->
+    <!-- FENÊTRE MODALE SÉPARÉE : HISTOIRE & AIDE DU GRIOT              -->
+    <!-- ============================================================== -->
+    <div id="help-modal" class="hidden fixed inset-0 z-50 bg-amber-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-white border-4 border-amber-400 rounded-2xl sm:rounded-3xl shadow-2xl max-w-md w-full p-4 sm:p-6 text-left animate-pop relative">
+            <div class="flex items-center justify-between gap-2 border-b-2 border-amber-200 pb-2.5 mb-3">
+                <div class="flex items-center gap-2">
+                    <span id="help-modal-avatar" class="text-2xl sm:text-3xl">🪘</span>
+                    <div>
+                        <span id="help-modal-chapter" class="text-[10px] sm:text-xs font-extrabold uppercase text-amber-700 block">Chapitre</span>
+                        <h3 id="help-modal-speaker" class="title-font text-base sm:text-xl font-bold text-amber-950">Conseil du Griot</h3>
+                    </div>
+                </div>
+                <button id="close-help-btn" type="button" aria-label="Fermer l'aide" class="w-9 h-9 rounded-full bg-amber-100 hover:bg-amber-200 border-2 border-amber-400 font-extrabold text-amber-950 flex items-center justify-center cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Contexte narratif du chapitre -->
+            <div class="bg-amber-50 border-2 border-amber-200 rounded-xl p-3 mb-3">
+                <p id="help-modal-story" class="text-xs sm:text-sm font-bold text-amber-950 leading-relaxed"></p>
+            </div>
+
+            <!-- Astuce mathématique détaillée -->
+            <div class="bg-emerald-50 border-2 border-emerald-300 rounded-xl p-3 mb-4">
+                <span class="text-[10px] sm:text-xs font-extrabold uppercase text-emerald-800 block mb-1">💡 Astuce</span>
+                <p id="help-modal-tip" class="text-xs sm:text-sm font-bold text-emerald-950 leading-relaxed"></p>
+            </div>
+
+            <button id="close-help-ok-btn" type="button" class="w-full btn-3d btn-green title-font text-base sm:text-xl font-bold py-2.5 rounded-xl cursor-pointer">
+                J'ai compris 👍
+            </button>
+        </div>
+    </div>
 
     <!-- ============================================================== -->
     <!-- ÉCRAN 3 : ÉCRAN DE VICTOIRE FESTIF                             -->
@@ -623,7 +742,7 @@
             <div class="w-full bg-amber-50 border-2 sm:border-3 border-amber-300 rounded-2xl p-3 sm:p-4 mb-4 sm:mb-6 space-y-1.5 sm:space-y-2">
                 <div class="flex items-center justify-between text-base sm:text-lg font-extrabold text-amber-950">
                     <span>Score total :</span>
-                    <span id="final-score-text" class="title-font text-xl sm:text-3xl text-amber-600">800 pts 🐚</span>
+                    <span id="final-score-text" class="title-font text-xl sm:text-3xl text-amber-600">800 / 800 🐚</span>
                 </div>
                 <div class="flex items-center justify-between text-xs sm:text-base font-bold text-amber-900 border-t border-amber-200 pt-1.5 sm:pt-2">
                     <span>Chapitres réussis :</span>
@@ -645,7 +764,7 @@
     <script>
         /**
          * LA RÈGLE DU GRIOT : MAÎTRE DES FRACTIONS (ÉDITION BICULTURELLE CI & BF)
-         * Sélection du pays de résidence (Côte d'Ivoire / Burkina Faso) et adaptation complète
+         * Sélection du pays de résidence (Côte d'Ivoire / Burkina Faso) + Tutoriel guidé en Mission 1
          */
 
         // =========================================================================
@@ -687,13 +806,13 @@
                 ],
                 chapters: [
                     {
-                        badge: "Chapitre 1 • L'Atelier d'Adjamé",
+                        badge: "Tutoriel • L'Atelier d'Adjamé",
                         location: "📍 Adjamé • Abidjan",
                         env: "tailor",
                         title: "Les Pagnes Kita & Wax du Festival",
                         avatar: "🧵",
                         speaker: "Le Vieux Griot",
-                        contextQuote: "« Mesure exactement la bande de pagne Kita sur la règle pour nos tenues d'Abidjan ! »",
+                        contextQuote: "« Entraînons-nous ensemble ! Mesure 3/4 de bande de pagne Kita sur la règle graduée ! »",
                         dialogues: [
                             { speaker: "Le Vieux Griot", color: "bg-amber-600", text: "« Bienvenue à Adjamé ! Le maître couturier doit découper des bandes de pagne Kita aux mesures exactes. »" },
                             { speaker: "Aya", color: "bg-pink-600", text: "« Regarde Koffi, avec la Règle Magique graduée, impossible de se tromper de mesure ! »" }
@@ -825,15 +944,15 @@
                 ],
                 chapters: [
                     {
-                        badge: "Chapitre 1 • L'Atelier de Gounghin",
+                        badge: "Tutoriel • L'Atelier de Gounghin",
                         location: "📍 Gounghin • Ouagadougou",
                         env: "tailor",
                         title: "Les Pagnes Tissés Faso Dan Fani",
                         avatar: "🧵",
-                        speaker: "Tonton Boureima",
-                        contextQuote: "« Mesure exactement la bande de Faso Dan Fani sur la règle pour la cérémonie de Ouaga ! »",
+                        speaker: "Tonton Souleymane",
+                        contextQuote: "« Entraînons-nous ensemble ! Mesure 3/4 de bande de Faso Dan Fani sur la règle graduée ! »",
                         dialogues: [
-                            { speaker: "Tonton Boureima", color: "bg-red-600", text: "« Bienvenue à Gounghin ! Sur nos métiers à tisser, chaque bande de Faso Dan Fani doit être mesurée avec précision. »" },
+                            { speaker: "Tonton Souleymane", color: "bg-red-600", text: "« Bienvenue à Gounghin ! Sur nos métiers à tisser, chaque bande de Faso Dan Fani doit être mesurée avec précision. »" },
                             { speaker: "Wendyam", color: "bg-amber-600", text: "« Regarde Sidiki, avec la Règle Magique graduée, impossible de se tromper de mesure ! »" }
                         ]
                     },
@@ -940,18 +1059,15 @@
             const data = COUNTRY_DATA[selectedCountry];
             const isBF = selectedCountry === 'bf';
 
-            // Thème global & frise supérieure
             document.body.classList.toggle('theme-bf', isBF);
             const topBar = document.getElementById('top-cultural-bar');
             topBar.className = `top-cultural-bar ${isBF ? 'bar-bf' : 'bar-ci'}`;
 
-            // Textes de l'accueil
             document.getElementById('home-title').textContent = data.homeTitle;
             document.getElementById('home-subtitle').textContent = data.homeSubtitle;
             document.getElementById('victory-subtitle').textContent = data.victorySubtitle;
             document.getElementById('active-country-badge').textContent = data.badgeLabel;
 
-            // Illustration SVG du Griot sur l'accueil
             const boubouPath = document.getElementById('hero-boubou-path');
             const bfStripes = document.getElementById('hero-bf-stripes');
             const hatCI = document.getElementById('hero-hat-ci');
@@ -974,7 +1090,6 @@
                 ringCircle.setAttribute('stroke', '#f59e0b');
             }
 
-            // État visuel des cartes de choix de pays
             const ciBtn = document.getElementById('select-ci-btn');
             const bfBtn = document.getElementById('select-bf-btn');
 
@@ -1346,7 +1461,7 @@
                     tokenEl.classList.remove('animate-shake');
                     void tokenEl.offsetWidth;
                     tokenEl.classList.add('animate-shake');
-                    showFeedback("Glisse le jeton jusque sur une case « ? » (ou touche-le puis touche la case « ? ») !", false);
+                    showFeedback("Glisse le jeton sur « ? »", false);
                 }
             };
 
@@ -1365,7 +1480,7 @@
         }
 
         // =========================================================================
-        // 6. GÉNÉRATION DES MISSIONS MATHÉMATIQUES
+        // 6. GÉNÉRATION DES MISSIONS MATHÉMATIQUES (AVEC TUTORIEL EN MISSION 1)
         // =========================================================================
         const TOTAL_MISSIONS = 8;
         let currentMissionIndex = 0;
@@ -1375,7 +1490,21 @@
         let stepCompleted = false;
         let usedMissionKeys = new Set();
 
-        function generateMission() {
+        function generateMission(missionIdx = 0) {
+            if (missionIdx === 0) {
+                return {
+                    isTutorial: true,
+                    num: 3,
+                    den: 4,
+                    rulerUnits: 1,
+                    totalSegments: 4,
+                    compareRightType: 'whole',
+                    compareRightNum: 1,
+                    compareRightDen: 1,
+                    expectedOp: '<'
+                };
+            }
+
             const denominators = [2, 3, 4, 5, 6, 8];
             let den, num, rulerUnits, totalSegments, key;
 
@@ -1428,6 +1557,7 @@
             }
 
             return {
+                isTutorial: false,
                 num, den, rulerUnits, totalSegments,
                 compareRightType, compareRightNum, compareRightDen, expectedOp
             };
@@ -1456,7 +1586,6 @@
             c.fillRect(x, y, w, h);
 
             if (isFasoDanFani) {
-                // Rayures verticales et horizontales tissées Faso Dan Fani
                 const colW = 6;
                 for (let col = 0; col < Math.ceil(w / colW); col++) {
                     c.fillStyle = palette[col % palette.length];
@@ -1467,7 +1596,6 @@
                     c.fillRect(x, ry, w, 2);
                 }
             } else {
-                // Motifs Kente
                 const stripeH = 7;
                 for (let row = 0; row < Math.ceil(h / stripeH); row++) {
                     const sy = y + row * stripeH;
@@ -1495,13 +1623,11 @@
             c.save();
             c.translate(x, y + bounce);
 
-            // Ombre douce au sol
             c.fillStyle = 'rgba(69, 26, 3, 0.20)';
             c.beginPath();
             c.ellipse(0, 31 - bounce, 20, 5.5, 0, 0, Math.PI * 2);
             c.fill();
 
-            // Jambes & chaussures
             c.fillStyle = '#5c3317';
             c.fillRect(-10, 18, 7, 8);
             c.fillRect(3, 18, 7, 8);
@@ -1514,7 +1640,6 @@
             c.fill();
             c.stroke();
 
-            // Bras arrière animé
             c.save();
             c.translate(-16, -6);
             c.rotate(-0.2 + armWave * 0.6);
@@ -1523,7 +1648,7 @@
                 : role === 'girl'
                     ? (isBF ? '#ef4444' : '#f97316')
                     : role === 'boy'
-                        ? (isBF ? '#16a34a' : '#16a34a')
+                        ? '#16a34a'
                         : '#ea580c';
             c.strokeStyle = '#451a03';
             c.lineWidth = 2;
@@ -1537,7 +1662,6 @@
             c.fill();
             c.restore();
 
-            // Torse / Tenue traditionnelle adaptée au pays
             if (role === 'griot') {
                 c.fillStyle = isBF ? '#dc2626' : '#2563eb';
                 c.strokeStyle = isBF ? '#7f1d1d' : '#1e3a8a';
@@ -1552,7 +1676,6 @@
                 c.stroke();
 
                 if (isBF) {
-                    // Bandes Faso Dan Fani vertes et jaunes sur le boubou
                     c.fillStyle = '#16a34a';
                     c.fillRect(-19, 12, 38, 9);
                     c.strokeStyle = '#facc15';
@@ -1577,7 +1700,6 @@
                 c.fill();
                 c.stroke();
             } else if (role === 'girl') {
-                // Aya (CI) ou Wendyam (BF)
                 c.fillStyle = isBF ? '#14532d' : '#6d28d9';
                 c.fillRect(-15, 11, 30, 11);
                 drawWovenPattern(
@@ -1591,7 +1713,6 @@
                 c.roundRect(-16, -14, 32, 27, 9);
                 c.stroke();
             } else if (role === 'boy') {
-                // Koffi (CI) ou Sidiki (BF)
                 c.fillStyle = isBF ? '#1e293b' : '#1e3a8a';
                 c.fillRect(-14, 12, 28, 10);
                 drawWovenPattern(
@@ -1624,7 +1745,6 @@
                 c.stroke();
             }
 
-            // Bras avant animé
             c.save();
             c.translate(16, -7);
             c.rotate(-0.35 - armWave);
@@ -1647,14 +1767,12 @@
             c.fill();
             c.restore();
 
-            // Tête expressive articulée
             c.save();
             c.translate(0, -29);
             c.rotate(headTilt);
 
             const skinColor = role === 'griot' ? '#8d5524' : '#7c4620';
 
-            // Oreilles
             c.fillStyle = skinColor;
             c.strokeStyle = '#451a03';
             c.lineWidth = 2;
@@ -1664,7 +1782,6 @@
             c.fill();
             c.stroke();
 
-            // Tresses perlées de Aya / Wendyam
             if (role === 'girl') {
                 const beadSwing = Math.sin(now * 0.006 + 0.8) * 2.5;
                 const beadColors = isBF
@@ -1691,7 +1808,6 @@
                 });
             }
 
-            // Forme du visage
             c.fillStyle = skinColor;
             c.strokeStyle = '#451a03';
             c.lineWidth = 2.3;
@@ -1700,21 +1816,18 @@
             c.fill();
             c.stroke();
 
-            // Pommettes douces
             c.fillStyle = role === 'girl' ? 'rgba(244, 114, 182, 0.45)' : 'rgba(180, 83, 9, 0.35)';
             c.beginPath();
             c.ellipse(-9.5, 4, 3.5, 2.2, 0, 0, Math.PI * 2);
             c.ellipse(9.5, 4, 3.5, 2.2, 0, 0, Math.PI * 2);
             c.fill();
 
-            // Coiffures et chapeaux
             if (role === 'griot') {
                 c.fillStyle = '#cbd5e1';
                 c.fillRect(-16, -6, 3.5, 8);
                 c.fillRect(12.5, -6, 3.5, 8);
 
                 if (isBF) {
-                    // Chapeau conique de Saponé sur le Canvas
                     c.fillStyle = '#fde047';
                     c.strokeStyle = '#92400e';
                     c.lineWidth = 2;
@@ -1739,7 +1852,6 @@
                     c.lineTo(13, -18);
                     c.stroke();
                 } else {
-                    // Chapeau Kufi doré (CI)
                     c.fillStyle = '#e0a938';
                     c.strokeStyle = '#78350f';
                     c.lineWidth = 2.2;
@@ -1761,7 +1873,6 @@
                     c.stroke();
                 }
 
-                // Barbe blanche du Griot
                 c.fillStyle = '#e2e8f0';
                 c.strokeStyle = '#64748b';
                 c.lineWidth = 1.4;
@@ -1799,7 +1910,6 @@
                     c.fill();
                 }
             } else {
-                // Chapeau de paille / Saponé pour les commerçants & artisans
                 c.fillStyle = '#facc15';
                 c.strokeStyle = '#92400e';
                 c.lineWidth = 2;
@@ -1809,7 +1919,6 @@
                 c.stroke();
             }
 
-            // Sourcils expressifs
             c.strokeStyle = role === 'griot' ? '#e2e8f0' : '#1e1b4b';
             c.lineWidth = 2.2;
             c.lineCap = 'round';
@@ -1820,7 +1929,6 @@
             c.quadraticCurveTo(6, -9.5, 9, -7);
             c.stroke();
 
-            // Yeux avec clignement
             if (isBlinking) {
                 c.strokeStyle = '#1e1b4b';
                 c.lineWidth = 2.2;
@@ -1850,7 +1958,6 @@
                 c.fill();
             }
 
-            // Grand sourire joyeux
             c.fillStyle = '#ffffff';
             c.strokeStyle = '#451a03';
             c.lineWidth = 1.6;
@@ -1916,7 +2023,6 @@
                 }
             });
 
-            // Monument des Martyrs de Ouagadougou emblématique en arrière-plan pour le Burkina Faso
             if (isBF) {
                 const mx = w * 0.50;
                 const my = baseLine;
@@ -1935,7 +2041,6 @@
                 c.quadraticCurveTo(mx, my - h * 0.48, mx + 34, my);
                 c.stroke();
 
-                // Étoile dorée au sommet de l'arche
                 c.fillStyle = '#facc15';
                 c.beginPath();
                 c.arc(mx, my - h * 0.31, 6, 0, Math.PI * 2);
@@ -1950,7 +2055,6 @@
             c.translate(x, groundY);
             c.scale(scale, scale);
             if (isBF) {
-                // Baobab / Karité sahélien
                 c.fillStyle = '#78350f';
                 c.beginPath();
                 c.moveTo(-9, 0);
@@ -1967,7 +2071,6 @@
                 c.arc(0, -56, 18, 0, Math.PI * 2);
                 c.fill();
             } else {
-                // Palmier urbain d'Abidjan
                 c.fillStyle = '#78350f';
                 c.fillRect(-4, -56, 8, 56);
                 c.fillStyle = '#16a34a';
@@ -1985,7 +2088,6 @@
             const isNight = envType === 'festival';
             const charScale = h < 180 ? 0.72 : 1;
 
-            // 1. Ciel urbain
             const skyGrad = c.createLinearGradient(0, 0, 0, h * 0.8);
             if (isNight) {
                 skyGrad.addColorStop(0, '#0f172a');
@@ -2003,7 +2105,6 @@
             c.fillStyle = skyGrad;
             c.fillRect(0, 0, w, h);
 
-            // Soleil ou Lune + Étoiles
             if (isNight) {
                 c.fillStyle = '#fef9c3';
                 c.beginPath();
@@ -2024,13 +2125,10 @@
                 c.fill();
             }
 
-            // 2. Gratte-ciel + Monument des Martyrs si BF
             drawCitySkyline(c, w, h, isNight);
 
-            // 3. Décors urbains spécifiques à chaque chapitre
             if (envType === 'bridge') {
                 if (!isBF) {
-                    // Lagune Ébrié (Abidjan)
                     c.fillStyle = '#0284c7';
                     c.fillRect(0, h * 0.64, w, h * 0.18);
                 }
@@ -2062,10 +2160,8 @@
                 c.stroke();
                 c.setLineDash([]);
 
-                // Véhicule emblématique : Taxi Vert de Ouagadougou (BF) vs Gbaka Orange (CI)
                 const gx = ((now * 0.04) % (w + 120)) - 90;
                 if (isBF) {
-                    // Taxi vert emblématique de Ouaga
                     c.fillStyle = '#16a34a';
                     c.beginPath();
                     c.roundRect(gx, h * 0.62, 72, 28, 8);
@@ -2081,7 +2177,6 @@
                     c.arc(gx + 56, h * 0.78, 7, 0, Math.PI * 2);
                     c.fill();
                 } else {
-                    // Gbaka orange d'Abidjan
                     c.fillStyle = '#f97316';
                     c.beginPath();
                     c.roundRect(gx, h * 0.60, 74, 34, 8);
@@ -2151,7 +2246,6 @@
                 drawUrbanTree(c, w * 0.45, h * 0.78, 0.75 * charScale);
             }
 
-            // 4. Trottoir pavé urbain au premier plan
             if (envType !== 'stadium') {
                 c.fillStyle = isNight ? '#334155' : (isBF ? '#d6d3d1' : '#cbd5e1');
                 c.fillRect(0, h * 0.78, w, h * 0.22);
@@ -2159,7 +2253,6 @@
                 c.fillRect(0, h * 0.78, w, 5);
             }
 
-            // Lampadaire urbain moderne
             c.strokeStyle = '#475569';
             c.lineWidth = 4;
             c.beginPath();
@@ -2172,7 +2265,6 @@
             c.arc(w * 0.86, h * 0.38, 6, 0, Math.PI * 2);
             c.fill();
 
-            // 5. Guirlandes de fête pour le final
             if (isNight) {
                 const fColors = isBF
                     ? ['#ef4444', '#facc15', '#16a34a', '#ffffff']
@@ -2187,7 +2279,6 @@
                 }
             }
 
-            // 6. Mise en scène des personnages
             c.save();
             if (charScale < 1) {
                 c.translate(0, h * 0.22);
@@ -2362,6 +2453,20 @@
         const liveScoreEl = document.getElementById('live-score');
         const missionDots = document.querySelectorAll('.mission-dot');
 
+        const helpModal = document.getElementById('help-modal');
+        const openHelpBtn = document.getElementById('open-help-btn');
+        const closeHelpBtn = document.getElementById('close-help-btn');
+        const closeHelpOkBtn = document.getElementById('close-help-ok-btn');
+        const skipTutoBtn = document.getElementById('skip-tuto-btn');
+        const tutoTokenHint = document.getElementById('tuto-token-hint');
+        const tutoOpLessHint = document.getElementById('tuto-op-less-hint');
+        const tutoOpDropHint = document.getElementById('tuto-op-drop-hint');
+        const tutoDragTrack2 = document.getElementById('tuto-drag-track-2');
+        const changeCountryBtn = document.getElementById('change-country-btn');
+        const muteBtn = document.getElementById('mute-btn');
+
+        let currentStepNumber = 1;
+
         const missionStepBadge = document.getElementById('mission-step-badge');
         const missionInstruction = document.getElementById('mission-instruction');
         const challenge1Area = document.getElementById('challenge1-area');
@@ -2400,6 +2505,77 @@
             feedbackBanner.classList.add('hidden');
         }
 
+        function openHelpModal() {
+            if (!currentMission) return;
+            const chapters = COUNTRY_DATA[selectedCountry].chapters;
+            const chapter = chapters[currentMissionIndex % chapters.length];
+
+            document.getElementById('help-modal-avatar').textContent = chapter.avatar;
+            document.getElementById('help-modal-chapter').textContent = chapter.badge;
+            document.getElementById('help-modal-speaker').textContent = chapter.speaker;
+            document.getElementById('help-modal-story').textContent = chapter.contextQuote;
+
+            const tipEl = document.getElementById('help-modal-tip');
+            if (currentStepNumber === 1) {
+                tipEl.innerHTML = `L'unité est coupée en <strong>${currentMission.den} parts égales</strong>. Compte <strong>${currentMission.num} graduation${currentMission.num > 1 ? 's' : ''}</strong> à partir de 0 et dépose le jeton <strong>${currentMission.num}/${currentMission.den}</strong> !`;
+            } else {
+                const rightLabel = currentMission.compareRightType === 'whole'
+                    ? `${currentMission.compareRightNum}`
+                    : `${currentMission.compareRightNum}/${currentMission.compareRightDen}`;
+                tipEl.innerHTML = `Compare les barres vertes sous <strong>${currentMission.num}/${currentMission.den}</strong> et <strong>${rightLabel}</strong>, puis glisse le signe <strong>&lt;</strong> (plus petit), <strong>=</strong> (égal) ou <strong>&gt;</strong> (plus grand) dans la case « ? ».`;
+            }
+
+            helpModal.classList.remove('hidden');
+            audio.playBalafon(659.25, 0, 0.14);
+        }
+
+        function closeHelpModal() {
+            helpModal.classList.add('hidden');
+        }
+
+        function updateTutorialGuidance(step) {
+            const isTuto = currentMission && currentMission.isTutorial;
+
+            if (!isTuto) {
+                skipTutoBtn.classList.add('hidden');
+                tutoTokenHint.classList.add('hidden');
+                tutoOpLessHint.classList.add('hidden');
+                tutoOpDropHint.classList.add('hidden');
+                tutoDragTrack2.classList.add('hidden');
+                changeCountryBtn.classList.remove('tuto-dimmed');
+                muteBtn.classList.remove('tuto-dimmed');
+                return;
+            }
+
+            skipTutoBtn.classList.remove('hidden');
+            changeCountryBtn.classList.add('tuto-dimmed');
+            muteBtn.classList.add('tuto-dimmed');
+
+            if (step === 1) {
+                tutoTokenHint.classList.remove('hidden');
+                tutoOpLessHint.classList.add('hidden');
+                tutoOpDropHint.classList.add('hidden');
+                tutoDragTrack2.classList.add('hidden');
+            } else if (step === '1-done') {
+                tutoTokenHint.classList.add('hidden');
+                tutoOpLessHint.classList.add('hidden');
+                tutoOpDropHint.classList.add('hidden');
+                tutoDragTrack2.classList.add('hidden');
+            } else if (step === 2) {
+                tutoTokenHint.classList.add('hidden');
+                tutoOpLessHint.classList.remove('hidden');
+                tutoOpDropHint.classList.remove('hidden');
+                tutoDragTrack2.classList.remove('hidden');
+            } else if (step === '2-done') {
+                tutoTokenHint.classList.add('hidden');
+                tutoOpLessHint.classList.add('hidden');
+                tutoOpDropHint.classList.add('hidden');
+                tutoDragTrack2.classList.add('hidden');
+                changeCountryBtn.classList.remove('tuto-dimmed');
+                muteBtn.classList.remove('tuto-dimmed');
+            }
+        }
+
         function startGame() {
             resetAllDragStates();
             clearSelectedToken();
@@ -2428,19 +2604,22 @@
         function loadMission() {
             resetAllDragStates();
             clearSelectedToken();
-            currentMission = generateMission();
+            closeHelpModal();
+            currentMission = generateMission(currentMissionIndex);
             missionHadError = false;
             stepCompleted = false;
+            currentStepNumber = 1;
 
-            const chapters = COUNTRY_DATA[selectedCountry].chapters;
-            const chapter = chapters[currentMissionIndex % chapters.length];
-            document.getElementById('mission-context-avatar').textContent = chapter.avatar;
-            document.getElementById('mission-context-speaker').textContent = `${chapter.badge} • ${chapter.speaker} :`;
-            document.getElementById('mission-context-quote').textContent = chapter.contextQuote;
+            if (currentMission.isTutorial) {
+                missionStepBadge.textContent = `🎓 Tuto • 1/2`;
+                missionStepBadge.className = "bg-emerald-100 border-2 border-emerald-500 text-emerald-950 font-extrabold text-[11px] sm:text-sm uppercase tracking-wider px-3 py-0.5 sm:px-4 sm:py-1 rounded-full";
+            } else {
+                missionStepBadge.textContent = `Mission ${currentMissionIndex + 1}/${TOTAL_MISSIONS} • 1/2`;
+                missionStepBadge.className = "bg-amber-100 border-2 border-amber-400 text-amber-950 font-extrabold text-[11px] sm:text-sm uppercase tracking-wider px-3 py-0.5 sm:px-4 sm:py-1 rounded-full";
+            }
+            missionInstruction.innerHTML = `Place <span class="text-amber-600 underline mx-1">${currentMission.num}/${currentMission.den}</span> sur la règle`;
 
-            missionStepBadge.textContent = `Mission ${currentMissionIndex + 1}/${TOTAL_MISSIONS} • Défi 1/2 : La Règle`;
-            missionStepBadge.className = "bg-amber-100 border-2 border-amber-400 text-amber-950 font-extrabold text-[11px] sm:text-sm uppercase tracking-wider px-3 py-0.5 sm:px-4 sm:py-1 rounded-full mb-1.5 sm:mb-2";
-            missionInstruction.innerHTML = `Glisse (ou touche) la fraction <span class="text-amber-600 underline mx-1">${currentMission.num}/${currentMission.den}</span> puis place-la sur la règle !`;
+            updateTutorialGuidance(1);
 
             challenge1Area.classList.remove('hidden');
             challenge2Area.classList.add('hidden');
@@ -2451,7 +2630,11 @@
             fractionSourceSlot.innerHTML = '';
             const token = document.createElement('div');
             token.id = 'active-fraction-token';
-            token.className = 'draggable-token animate-float-frac bg-white border-3 sm:border-4 border-amber-500 rounded-xl sm:rounded-2xl px-4 py-1.5 sm:px-5 sm:py-2.5 shadow-lg flex items-center justify-center';
+            token.className = `draggable-token animate-float-frac bg-white border-3 sm:border-4 ${
+                currentMission.isTutorial
+                    ? 'border-emerald-500 ring-4 ring-emerald-300 tuto-token-focus'
+                    : 'border-amber-500'
+            } rounded-xl sm:rounded-2xl px-4 py-1.5 sm:px-5 sm:py-2.5 shadow-lg flex items-center justify-center`;
             token.innerHTML = createFractionHTML(currentMission.num, currentMission.den, 'text-2xl sm:text-4xl');
             fractionSourceSlot.appendChild(token);
 
@@ -2459,16 +2642,18 @@
 
             makeDraggable(
                 token,
-                () => Array.from(document.querySelectorAll('.ruler-drop-zone')),
+                () => currentMission.isTutorial
+                    ? Array.from(document.querySelectorAll(`.ruler-drop-zone[data-step="${currentMission.num}"]`))
+                    : Array.from(document.querySelectorAll('.ruler-drop-zone')),
                 (zone, draggedToken) => handleRulerDrop(zone, draggedToken)
             );
         }
 
         function renderRuler(mission) {
-            const { den, rulerUnits, totalSegments } = mission;
+            const { den, rulerUnits, totalSegments, isTutorial, num } = mission;
             rulerPartsLabel.textContent = rulerUnits === 1
-                ? `Unité en ${den}`
-                : `${rulerUnits} unités en ${den}`;
+                ? `${den}`
+                : `${rulerUnits} × ${den}`;
             rulerMaxLabel.textContent = `${rulerUnits}`;
 
             rulerSegmentsBar.innerHTML = '';
@@ -2493,12 +2678,27 @@
 
             for (let step = 1; step <= totalSegments; step++) {
                 const pct = (step / totalSegments) * 100;
+                const isTargetStep = isTutorial && step === num;
 
                 const dropZone = document.createElement('div');
                 dropZone.dataset.step = step;
                 dropZone.style.left = `${pct}%`;
-                dropZone.className = 'ruler-drop-zone absolute -translate-x-1/2 -top-[62px] sm:-top-[76px] w-8 h-8 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl border-2 border-dashed border-amber-500 bg-white/90 flex items-center justify-center text-[11px] sm:text-xs font-extrabold text-amber-700 shadow-sm transition-all';
-                dropZone.textContent = '?';
+
+                if (isTargetStep) {
+                    dropZone.className = 'ruler-drop-zone tuto-target-highlight absolute -translate-x-1/2 -top-[62px] sm:-top-[76px] w-9 h-9 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl border-2 border-dashed border-emerald-600 bg-emerald-50 flex items-center justify-center text-[11px] sm:text-xs font-extrabold text-emerald-800 shadow-md transition-all';
+                    // Étiquette courte "🎯 Ici" au-dessus de la 3e graduation
+                    const targetBadge = document.createElement('div');
+                    targetBadge.id = 'tuto-ruler-target-badge';
+                    targetBadge.style.left = `${pct}%`;
+                    targetBadge.className = 'tuto-pointer-badge absolute -translate-x-1/2 -top-[92px] sm:-top-[108px] z-20 bg-emerald-600 text-white text-[9px] sm:text-[11px] font-extrabold px-2.5 py-0.5 rounded-full shadow-md border border-white whitespace-nowrap';
+                    targetBadge.textContent = '🎯 Ici';
+                    rulerDropMarkers.appendChild(targetBadge);
+                } else {
+                    dropZone.className = `ruler-drop-zone absolute -translate-x-1/2 -top-[62px] sm:-top-[76px] w-8 h-8 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl border-2 border-dashed border-amber-500 bg-white/90 flex items-center justify-center text-[11px] sm:text-xs font-extrabold text-amber-700 shadow-sm transition-all ${
+                        isTutorial ? 'tuto-dimmed pointer-events-none' : ''
+                    }`;
+                    dropZone.textContent = isTutorial ? `${step}/${den}` : '?';
+                }
                 rulerDropMarkers.appendChild(dropZone);
 
                 if (step % den === 0) {
@@ -2508,6 +2708,15 @@
                     unitBadge.className = 'absolute -translate-x-1/2 top-1 sm:top-1.5 title-font font-bold text-sm sm:text-xl text-amber-950 bg-amber-200 px-1.5 sm:px-2 rounded-md border border-amber-500';
                     unitBadge.textContent = `${unitVal}`;
                     rulerDropMarkers.appendChild(unitBadge);
+                } else if (isTutorial) {
+                    // Repères intermédiaires pédagogiques 1/4, 2/4, 3/4 sous la règle pendant le tutoriel
+                    const helperTick = document.createElement('div');
+                    helperTick.style.left = `${pct}%`;
+                    helperTick.className = `absolute -translate-x-1/2 top-1.5 text-[10px] sm:text-xs font-extrabold ${
+                        isTargetStep ? 'text-emerald-700 underline' : 'text-amber-700'
+                    }`;
+                    helperTick.textContent = `${step}/${den}`;
+                    rulerDropMarkers.appendChild(helperTick);
                 }
             }
         }
@@ -2519,27 +2728,29 @@
             if (droppedStep === currentMission.num) {
                 stepCompleted = true;
                 tokenEl.dataset.locked = 'true';
-                tokenEl.classList.remove('animate-float-frac');
+                tokenEl.classList.remove('animate-float-frac', 'ring-4', 'ring-emerald-300', 'tuto-token-focus');
                 clearSelectedToken();
 
-                document.querySelectorAll('.ruler-seg').forEach((seg, idx) => {
-                    if (idx < droppedStep) {
-                        seg.classList.add('bg-emerald-400');
-                    }
+                const targetBadge = document.getElementById('tuto-ruler-target-badge');
+                if (targetBadge) targetBadge.remove();
+
+                document.querySelectorAll('.ruler-drop-zone').forEach(z => {
+                    z.classList.remove('tuto-dimmed');
                 });
 
                 zone.innerHTML = `<span class="text-sm sm:text-lg">✅</span>`;
-                zone.classList.remove('border-dashed', 'border-amber-500', 'bg-white/90');
+                zone.classList.remove('border-dashed', 'border-amber-500', 'bg-white/90', 'tuto-target-highlight');
                 zone.classList.add('bg-emerald-500', 'border-emerald-700', 'text-white', 'scale-110');
 
                 fractionSourceSlot.innerHTML = '';
                 fractionSourceSlot.appendChild(tokenEl);
 
+                updateTutorialGuidance('1-done');
                 audio.playStepSuccess();
-                showFeedback(`Bravo ! ${currentMission.num}/${currentMission.den} = ${currentMission.num} part${currentMission.num > 1 ? 's' : ''} sur la règle !`, true);
+                showFeedback(`✅ Bravo ! ${currentMission.num}/${currentMission.den}`, true);
 
                 nextActionBtn.disabled = false;
-                nextActionBtn.textContent = "Défi suivant (Comparer < = >) ➡️";
+                nextActionBtn.textContent = "Suivant ➡️";
                 nextActionBtn.onclick = () => {
                     if (nextActionBtn.disabled) return;
                     nextActionBtn.disabled = true;
@@ -2552,28 +2763,37 @@
                 zone.classList.remove('animate-shake');
                 void zone.offsetWidth;
                 zone.classList.add('animate-shake');
-                showFeedback(`Pas tout à fait ! Compte ${currentMission.num} graduation${currentMission.num > 1 ? 's' : ''} à partir de 0.`, false);
+                showFeedback(`❌ Compte ${currentMission.num} part${currentMission.num > 1 ? 's' : ''}`, false);
             }
         }
 
         function startChallenge2() {
             resetAllDragStates();
             clearSelectedToken();
+            closeHelpModal();
             stepCompleted = false;
+            currentStepNumber = 2;
             hideFeedback();
             nextActionWrap.classList.add('hidden');
             nextActionBtn.disabled = false;
             challenge1Area.classList.add('hidden');
             challenge2Area.classList.remove('hidden');
 
-            missionStepBadge.textContent = `Mission ${currentMissionIndex + 1}/${TOTAL_MISSIONS} • Défi 2/2 : Comparaison`;
-            missionStepBadge.className = "bg-sky-100 border-2 border-sky-400 text-sky-950 font-extrabold text-[11px] sm:text-sm uppercase tracking-wider px-3 py-0.5 sm:px-4 sm:py-1 rounded-full mb-1.5 sm:mb-2";
+            if (currentMission.isTutorial) {
+                missionStepBadge.textContent = `🎓 Tuto • 2/2`;
+                missionStepBadge.className = "bg-emerald-100 border-2 border-emerald-500 text-emerald-950 font-extrabold text-[11px] sm:text-sm uppercase tracking-wider px-3 py-0.5 sm:px-4 sm:py-1 rounded-full";
+            } else {
+                missionStepBadge.textContent = `Mission ${currentMissionIndex + 1}/${TOTAL_MISSIONS} • 2/2`;
+                missionStepBadge.className = "bg-sky-100 border-2 border-sky-400 text-sky-950 font-extrabold text-[11px] sm:text-sm uppercase tracking-wider px-3 py-0.5 sm:px-4 sm:py-1 rounded-full";
+            }
+
+            updateTutorialGuidance(2);
 
             const rightLabel = currentMission.compareRightType === 'whole'
                 ? `${currentMission.compareRightNum}`
                 : `${currentMission.compareRightNum}/${currentMission.compareRightDen}`;
 
-            missionInstruction.innerHTML = `Compare <span class="text-amber-600">${currentMission.num}/${currentMission.den}</span> et <span class="text-sky-700">${rightLabel}</span> : glisse (ou touche) <strong>&lt;</strong>, <strong>=</strong> ou <strong>&gt;</strong> !`;
+            missionInstruction.innerHTML = `Compare <span class="text-amber-600">${currentMission.num}/${currentMission.den}</span> et <span class="text-sky-700">${rightLabel}</span>`;
 
             document.getElementById('compare-left-display').innerHTML = createFractionHTML(currentMission.num, currentMission.den);
             renderMiniBar('compare-left-bar', currentMission.num, currentMission.den, currentMission.rulerUnits);
@@ -2589,11 +2809,24 @@
 
             const opDropZone = document.getElementById('operator-drop-zone');
             opDropZone.textContent = '?';
-            opDropZone.className = 'w-16 h-16 sm:w-24 sm:h-24 rounded-2xl border-3 sm:border-4 border-dashed border-sky-500 bg-sky-50 flex items-center justify-center title-font text-3xl sm:text-5xl font-bold text-sky-400 transition-all';
+            opDropZone.className = `w-16 h-16 sm:w-24 sm:h-24 rounded-2xl border-3 sm:border-4 border-dashed border-sky-500 bg-sky-50 flex items-center justify-center title-font text-3xl sm:text-5xl font-bold text-sky-400 transition-all ${
+                currentMission.isTutorial ? 'tuto-target-highlight text-emerald-600' : ''
+            }`;
 
             document.querySelectorAll('.operator-token').forEach(opToken => {
                 opToken.dataset.locked = 'false';
-                opToken.style.opacity = '1';
+                opToken.style.opacity = '';
+                opToken.classList.remove('ring-4', 'ring-purple-300', 'tuto-token-focus', 'tuto-dimmed-token');
+
+                if (currentMission.isTutorial) {
+                    if (opToken.dataset.op === '<') {
+                        opToken.classList.add('ring-4', 'ring-purple-300', 'tuto-token-focus');
+                    } else {
+                        opToken.dataset.locked = 'true';
+                        opToken.classList.add('tuto-dimmed-token');
+                    }
+                }
+
                 makeDraggable(
                     opToken,
                     () => [opDropZone],
@@ -2624,28 +2857,32 @@
                 clearSelectedToken();
                 document.querySelectorAll('.operator-token').forEach(t => {
                     t.dataset.locked = 'true';
+                    t.classList.remove('ring-4', 'ring-purple-300', 'tuto-token-focus', 'tuto-dimmed-token');
                     if (t !== draggedOpToken) t.style.opacity = '0.35';
                 });
 
                 targetZone.textContent = chosenOp;
                 targetZone.className = 'w-16 h-16 sm:w-24 sm:h-24 rounded-2xl border-3 sm:border-4 border-emerald-600 bg-emerald-500 text-white flex items-center justify-center title-font text-4xl sm:text-6xl font-bold shadow-lg animate-pop';
 
-                const missionPoints = missionHadError ? 70 : 100;
+                const missionPoints = currentMission.isTutorial ? 100 : (missionHadError ? 70 : 100);
                 score += missionPoints;
                 liveScoreEl.textContent = score;
                 updateMissionDots(currentMissionIndex + 1);
 
+                updateTutorialGuidance('2-done');
+
                 const rightLabel = currentMission.compareRightType === 'whole'
                     ? `${currentMission.compareRightNum}`
                     : `${currentMission.compareRightNum}/${currentMission.compareRightDen}`;
-                const wordLabel = chosenOp === '<' ? 'est inférieur à' : chosenOp === '>' ? 'est supérieur à' : 'est égal à';
 
                 audio.playMissionComplete();
                 spawnConfetti(window.innerWidth / 2, window.innerHeight * 0.4, 40);
-                showFeedback(`Excellent ! ${currentMission.num}/${currentMission.den} ${wordLabel} ${rightLabel} (+${missionPoints} 🐚)`, true);
+                showFeedback(`✅ ${currentMission.num}/${currentMission.den} ${chosenOp} ${rightLabel} (+${missionPoints} 🐚)`, true);
 
                 nextActionBtn.disabled = false;
-                nextActionBtn.textContent = currentMissionIndex + 1 < TOTAL_MISSIONS ? "Chapitre suivant 📖" : "Célébrer la grande fête 🏆";
+                nextActionBtn.textContent = currentMissionIndex + 1 < TOTAL_MISSIONS
+                    ? (currentMission.isTutorial ? "Commencer 🚀" : "Chapitre suivant 📖")
+                    : "Terminer 🏆";
                 nextActionBtn.onclick = () => {
                     if (nextActionBtn.disabled) return;
                     nextActionBtn.disabled = true;
@@ -2663,8 +2900,17 @@
                 targetZone.classList.remove('animate-shake');
                 void targetZone.offsetWidth;
                 targetZone.classList.add('animate-shake');
-                showFeedback("Observe bien la taille colorée sous chaque nombre et réessaie !", false);
+                showFeedback("❌ Regarde les barres vertes", false);
             }
+        }
+
+        function skipTutorialMission() {
+            if (!currentMission || !currentMission.isTutorial) return;
+            resetAllDragStates();
+            clearSelectedToken();
+            audio.playStepSuccess();
+            currentMissionIndex = 1;
+            showStoryInterlude(currentMissionIndex);
         }
 
         function showVictory() {
@@ -2673,7 +2919,7 @@
             gameScreen.classList.add('hidden');
             storyInterludeScreen.classList.add('hidden');
             victoryScreen.classList.remove('hidden');
-            document.getElementById('final-score-text').textContent = `${score} pts 🐚`;
+            document.getElementById('final-score-text').textContent = `${score} / ${TOTAL_MISSIONS * 100} 🐚`;
 
             audio.playMissionComplete();
             spawnConfetti(window.innerWidth * 0.3, window.innerHeight * 0.35, 50);
@@ -2706,6 +2952,13 @@
 
         document.getElementById('change-country-btn').addEventListener('click', returnToCountryHome);
         document.getElementById('victory-home-btn').addEventListener('click', returnToCountryHome);
+        skipTutoBtn.addEventListener('click', skipTutorialMission);
+        openHelpBtn.addEventListener('click', openHelpModal);
+        closeHelpBtn.addEventListener('click', closeHelpModal);
+        closeHelpOkBtn.addEventListener('click', closeHelpModal);
+        helpModal.addEventListener('click', (e) => {
+            if (e.target === helpModal) closeHelpModal();
+        });
 
         document.getElementById('start-btn').addEventListener('click', startIntroCinematic);
         document.getElementById('skip-intro-btn').addEventListener('click', finishIntroAndStartGame);
